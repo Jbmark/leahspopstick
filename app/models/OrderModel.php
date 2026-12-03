@@ -15,8 +15,8 @@ class OrderModel
     /**
      * Fetch all orders with customer and encoder information.
      */
-  
-public function getAllOrders()
+
+public function getAllOrders($filters = [])
 {
     $sql = "
         SELECT
@@ -29,10 +29,58 @@ public function getAllOrders()
             ON o.customer_id = c.customer_id
         LEFT JOIN users u
             ON o.encoded_by = u.user_id
-        ORDER BY o.created_at DESC
+        WHERE 1=1
     ";
 
-    return $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    $params = [];
+
+    // Search by Order ID or Customer Name
+    if (!empty($filters['search'])) {
+
+        $search = trim($filters['search']);
+        $orderSearch = preg_replace('/^(#?ORD-)/i', '', $search);
+
+        $sql .= "
+            AND (
+                COALESCE(NULLIF(o.customer_name, ''), c.customer_name) LIKE ?
+                OR CAST(o.order_id AS CHAR) LIKE ?
+            )
+        ";
+
+        $params[] = '%' . $search . '%';
+        $params[] = '%' . $orderSearch . '%';
+    }
+
+    // Filter by order status
+    if (!empty($filters['status'])) {
+        $sql .= " AND o.status = ?";
+        $params[] = $filters['status'];
+    }
+
+    // Filter by order source
+    if (!empty($filters['source'])) {
+        $sql .= " AND o.order_source = ?";
+        $params[] = $filters['source'];
+    }
+
+    // Filter by starting date
+    if (!empty($filters['date_from'])) {
+        $sql .= " AND o.created_at >= ?";
+        $params[] = $filters['date_from'] . ' 00:00:00';
+    }
+
+    // Filter by ending date
+    if (!empty($filters['date_to'])) {
+        $sql .= " AND o.created_at <= ?";
+        $params[] = $filters['date_to'] . ' 23:59:59';
+    }
+
+    $sql .= " ORDER BY o.created_at DESC";
+
+    $stmt = $this->pdo->prepare($sql);
+    $stmt->execute($params);
+
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
     /**
@@ -40,22 +88,21 @@ public function getAllOrders()
      */
     public function getOrderById($order_id)
     {
-        $sql = "
-            SELECT
-                o.*,
-                c.customer_name,
-                c.contact_number,
-                c.email,
-                c.address AS customer_address,
-                u.full_name AS encoder_name
-            FROM orders o
-            JOIN customers c
-                ON o.customer_id = c.customer_id
-            LEFT JOIN users u
-                ON o.encoded_by = u.user_id
-            WHERE o.order_id = ?
-        ";
-
+       $sql = "
+    SELECT
+        o.*,
+        c.customer_name,
+        c.contact_number,
+        c.email,
+        c.address AS customer_address,
+        u.full_name AS encoder_name
+    FROM orders o
+    JOIN customers c
+        ON o.customer_id = c.customer_id
+    LEFT JOIN users u
+        ON o.encoded_by = u.user_id
+    WHERE o.order_id = ?
+";
         $stmt = $this->pdo->prepare($sql);
 
         $stmt->execute([
@@ -102,7 +149,6 @@ public function getAllOrders()
    public function createOrder(
     $customer_id,
     $order_source,
-    $delivery_address,
     $remarks,
     $product_ids,
     $quantities,
@@ -159,20 +205,19 @@ public function getAllOrders()
             /*
              * Create the main order.
              */
-          $sql = "
+   $sql = "
     INSERT INTO orders
     (
         customer_id,
         customer_name,
         contact_number,
         order_source,
-        delivery_address,
         remarks,
         status,
         total_amount,
         encoded_by
     )
-    VALUES (?, ?, ?, ?, ?, ?, 'Pending', 0.00, ?)
+    VALUES (?, ?, ?, ?, ?, 'Pending', 0.00, ?)
 ";
 
 $stmt = $this->pdo->prepare($sql);
@@ -182,7 +227,6 @@ $stmt->execute([
     $customer_name,
     $contact_number,
     $order_source,
-    $delivery_address,
     $remarks,
     $encoded_by
 ]);
@@ -351,55 +395,34 @@ $order_id = $this->pdo->lastInsertId();
             throw $e;
         }
     }
-
-    /**
-     * Update order status.
-     *
-     * Completed orders receive a completion timestamp.
-     * Other statuses clear the completion timestamp.
+    
+        /**
+     * Move a Pending order to Processing.
      */
     public function updateStatus($order_id, $status)
     {
-        $allowedStatuses = [
-            'Pending',
-            'Processing',
-            'Completed',
-            'Cancelled'
-        ];
-
-        if (!in_array($status, $allowedStatuses)) {
-
-            throw new Exception(
-                "Invalid order status."
-            );
+        if ($status !== 'Processing') {
+            throw new Exception("Invalid order status update.");
         }
 
-        if ($status === 'Completed') {
+        $stmt = $this->pdo->prepare("
+            UPDATE orders
+            SET status = ?
+            WHERE order_id = ?
+              AND status = 'Pending'
+        ");
 
-            $sql = "
-                UPDATE orders
-                SET
-                    status = ?,
-                    completed_at = NOW()
-                WHERE order_id = ?
-            ";
-
-        } else {
-
-            $sql = "
-                UPDATE orders
-                SET
-                    status = ?,
-                    completed_at = NULL
-                WHERE order_id = ?
-            ";
-        }
-
-        $stmt = $this->pdo->prepare($sql);
-
-        return $stmt->execute([
+        $stmt->execute([
             $status,
             $order_id
         ]);
+
+        if ($stmt->rowCount() !== 1) {
+            throw new Exception(
+                "Order could not be moved to Processing. Please check its current status."
+            );
+        }
+
+        return true;
     }
 }

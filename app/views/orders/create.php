@@ -20,8 +20,7 @@
             </h1>
 
             <p>
-                Enter the customer information, order source, delivery details,
-                and products included in the order.
+                Enter the customer, order source, and products included in the order.
             </p>
 
         </div>
@@ -144,29 +143,6 @@
                     </div>
 
                 </div>
-
-
-                <!-- Delivery Address -->
-
-                <div class="form-group">
-
-                    <label>Delivery Address</label>
-
-                    <textarea
-                        name="delivery_address"
-                        style="
-                            width:100%;
-                            height:70px;
-                            padding:12px;
-                            border:1px solid #E0E0E0;
-                            border-radius:8px;
-                            background:#FAFAFA;
-                        "
-                        placeholder="Enter delivery address"
-                    ></textarea>
-
-                </div>
-
 
                 <!-- Remarks -->
 

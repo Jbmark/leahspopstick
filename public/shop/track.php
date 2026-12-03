@@ -24,18 +24,85 @@ $prefill_order_id = trim($_GET['id'] ?? '');
 $order_input = trim($_POST['order_id'] ?? $prefill_order_id);
 $contact = trim($_POST['contact_number'] ?? '');
 
+
 // Load order history for the logged-in customer only.
+$statusFilter = $_GET['status'] ?? '';
+$dateFrom = $_GET['date_from'] ?? '';
+$dateTo = $_GET['date_to'] ?? '';
+
+$allowedStatuses = [
+    'Pending',
+    'Processing',
+    'Completed',
+    'Cancelled'
+];
+
+if (!in_array($statusFilter, $allowedStatuses, true)) {
+    $statusFilter = '';
+}
+
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)
+    || !strtotime($dateFrom)) {
+    $dateFrom = '';
+}
+
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)
+    || !strtotime($dateTo)) {
+    $dateTo = '';
+}
+
 if ($loggedInCustomer !== null) {
-    $ordersStmt = $pdo->prepare("
+    
+        // Get order count summary for the logged-in customer.
+    $countStmt = $pdo->prepare("
+        SELECT
+            COUNT(*) AS total_orders,
+            SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END) AS pending_orders,
+            SUM(CASE WHEN status = 'Processing' THEN 1 ELSE 0 END) AS processing_orders,
+            SUM(CASE WHEN status = 'Completed' THEN 1 ELSE 0 END) AS completed_orders,
+            SUM(CASE WHEN status = 'Cancelled' THEN 1 ELSE 0 END) AS cancelled_orders
+        FROM orders
+        WHERE customer_id = ?
+    ");
+
+    $countStmt->execute([
+        (int) $loggedInCustomer['customer_id']
+    ]);
+
+    $orderCounts = $countStmt->fetch(PDO::FETCH_ASSOC);
+
+    $sql = "
         SELECT order_id, status, total_amount, created_at
         FROM orders
         WHERE customer_id = ?
-        ORDER BY created_at DESC, order_id DESC
-    ");
+    ";
 
-    $ordersStmt->execute([
+    $params = [
         (int) $loggedInCustomer['customer_id']
-    ]);
+    ];
+
+    if ($statusFilter !== '') {
+        $sql .= " AND status = ?";
+        $params[] = $statusFilter;
+    }
+
+    if ($dateFrom !== '') {
+        $sql .= " AND created_at >= ?";
+        $params[] = $dateFrom . ' 00:00:00';
+    }
+
+    if ($dateTo !== '') {
+        $sql .= " AND created_at <= ?";
+        $params[] = $dateTo . ' 23:59:59';
+    }
+
+    $sql .= "
+        ORDER BY created_at DESC, order_id DESC
+        LIMIT 5
+    ";
+
+    $ordersStmt = $pdo->prepare($sql);
+    $ordersStmt->execute($params);
 
     $customerOrders = $ordersStmt->fetchAll(PDO::FETCH_ASSOC);
 }
@@ -70,7 +137,6 @@ if ($shouldLookup) {
         SELECT
             o.order_id,
             o.customer_id,
-            o.delivery_address,
             o.remarks,
             o.status,
             o.total_amount,
@@ -181,69 +247,237 @@ content="width=device-width, initial-scale=1.0"
 </head>
 
 <body style="background:#F8F6EF;">
+<!-- CUSTOMER NAVIGATION -->
 
-<!-- STORE HEADER -->
+<nav class="shop-navbar">
 
-<header
-    style="
-        background:#FFFFFF;
-        border-bottom:1px solid #E5E9F0;
-        padding:18px 6%;
-    "
->
-
-
-<div
-    style="
-        max-width:1200px;
-        margin:0 auto;
-        display:flex;
-        justify-content:space-between;
-        align-items:center;
-        gap:20px;
-    "
->
-
-<a href="index.php" class="nav-brand">
+    <a href="index.php" class="nav-brand">
         <img
-           src="images/leah-logo.png"
+            src="images/leah-logo.png"
             alt="Leah Wooden Products"
             class="brand-logo"
         >
         <span class="brand-name">Leah Wooden Products</span>
     </a>
 
-    <a
-        href="order.php"
-        style="
-            text-decoration:none;
-            color:#1B5E20;
-            font-size:14px;
-            font-weight:600;
-        "
-    >
-        Place an Order
-    </a>
+    <div class="nav-links">
+
+        <a href="index.php">
+            Home
+        </a>
+
+        <a href="index.php#catalog">
+            Products
+        </a>
+
+        <a href="order.php" class="nav-track-btn">
+            Place an Order
+        </a>
+
+        <a href="track.php">
+            Track Order
+        </a>
+
+        <?php if ($loggedInCustomer !== null) { ?>
+
+            <span class="customer-welcome">
+                Hi, <?= htmlspecialchars(
+                    $loggedInCustomer['customer_name'] ?? 'Customer',
+                    ENT_QUOTES,
+                    'UTF-8'
+                ); ?>
+            </span>
+
+            <a href="profile.php">
+                My Profile
+            </a>
+
+            <a href="logout.php">
+                Log Out
+            </a>
+
+        <?php } else { ?>
+
+            <a href="login.php">
+                Customer Login
+            </a>
+
+            <a href="register.php">
+                Register
+            </a>
+
+        <?php } ?>
+
+    </div>
+
+</nav>
+<!-- TRACK ORDER CONTENT -->
+
+<main class="track-page-layout">
+    
+    
+    <?php if ($loggedInCustomer !== null) { ?>
+
+        <section style="
+            grid-column:1 / -1;
+            width:100%;
+            box-sizing:border-box;
+            padding:22px 24px;
+            background:#FFFFFF;
+            border:1px solid #E5E9F0;
+            border-radius:12px;
+            box-shadow:0 4px 15px rgba(0,0,0,0.03);
+        ">
+
+            <h2 style="margin:0 0 6px;color:#333;">
+                My Orders
+            </h2>
+
+            <p style="color:#666;font-size:14px;margin:0 0 18px;">
+                View and manage your order history.
+            </p>
+            
+            
+<div style="
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+    gap:12px;
+    margin-bottom:20px;
+">
+
+    <?php
+    $summaryCards = [
+        ['label' => 'Total Orders', 'count' => $orderCounts['total_orders'] ?? 0],
+        ['label' => 'Pending', 'count' => $orderCounts['pending_orders'] ?? 0],
+        ['label' => 'Processing', 'count' => $orderCounts['processing_orders'] ?? 0],
+        ['label' => 'Completed', 'count' => $orderCounts['completed_orders'] ?? 0],
+        ['label' => 'Cancelled', 'count' => $orderCounts['cancelled_orders'] ?? 0]
+    ];
+    ?>
+
+    <?php foreach ($summaryCards as $card) { ?>
+
+        <div style="
+            padding:14px;
+            background:#F8F6EF;
+            border:1px solid #E5E9F0;
+            border-radius:9px;
+        ">
+            <div style="font-size:13px;color:#666;margin-bottom:7px;">
+                <?= htmlspecialchars($card['label']); ?>
+            </div>
+
+            <strong style="font-size:24px;color:#1B5E20;">
+                <?= (int)$card['count']; ?>
+            </strong>
+        </div>
+
+    <?php } ?>
 
 </div>
 
 
-</header>
+            <form method="GET" action="track.php" style="
+                display:flex;
+                flex-wrap:wrap;
+                align-items:end;
+                gap:12px;
+            ">
 
-<!-- TRACK ORDER CONTENT -->
+                <div style="flex:1 1 160px;">
+                    <label for="status" style="display:block;margin-bottom:6px;font-weight:600;font-size:13px;">
+                        Order Status
+                    </label>
 
-<main class="track-page-layout">
+                    <select id="status" name="status" style="
+                        width:100%;
+                        box-sizing:border-box;
+                        padding:11px;
+                        border:1px solid #D9DEE7;
+                        border-radius:7px;
+                    ">
+                        <option value="">All Statuses</option>
+                        <option value="Pending" <?= $statusFilter === 'Pending' ? 'selected' : ''; ?>>Pending</option>
+                        <option value="Processing" <?= $statusFilter === 'Processing' ? 'selected' : ''; ?>>Processing</option>
+                        <option value="Completed" <?= $statusFilter === 'Completed' ? 'selected' : ''; ?>>Completed</option>
+                        <option value="Cancelled" <?= $statusFilter === 'Cancelled' ? 'selected' : ''; ?>>Cancelled</option>
+                    </select>
+                </div>
+
+                <div style="flex:1 1 160px;">
+                    <label for="date_from" style="display:block;margin-bottom:6px;font-weight:600;font-size:13px;">
+                        From Date
+                    </label>
+
+                    <input
+                        type="date"
+                        id="date_from"
+                        name="date_from"
+                        value="<?= htmlspecialchars($dateFrom); ?>"
+                        style="
+                            width:100%;
+                            box-sizing:border-box;
+                            padding:10px;
+                            border:1px solid #D9DEE7;
+                            border-radius:7px;
+                        "
+                    >
+                </div>
+
+                <div style="flex:1 1 160px;">
+                    <label for="date_to" style="display:block;margin-bottom:6px;font-weight:600;font-size:13px;">
+                        To Date
+                    </label>
+
+                    <input
+                        type="date"
+                        id="date_to"
+                        name="date_to"
+                        value="<?= htmlspecialchars($dateTo); ?>"
+                        style="
+                            width:100%;
+                            box-sizing:border-box;
+                            padding:10px;
+                            border:1px solid #D9DEE7;
+                            border-radius:7px;
+                        "
+                    >
+                </div>
+
+                <button type="submit" style="
+                    padding:12px 20px;
+                    border:0;
+                    border-radius:7px;
+                    background:#6B8E3B;
+                    color:white;
+                    font-weight:700;
+                    cursor:pointer;
+                ">
+                    Apply Filter
+                </button>
+
+                <a href="track.php" style="
+                    padding:12px 8px;
+                    color:#1B5E20;
+                    text-decoration:none;
+                    font-weight:600;
+                    font-size:14px;
+                ">
+                    Clear Filters
+                </a>
+
+            </form>
+
+        </section>
+
+    <?php } ?>
+
 
     <!-- LEFT: MY ORDERS OR GUEST TRACKING FORM -->
     <section class="track-orders-panel">
 
         <?php if ($loggedInCustomer !== null) { ?>
 
-            <h2>My Orders</h2>
-
-            <p style="color:#666;font-size:14px;margin-bottom:20px;">
-                Select an order to view its details.
-            </p>
 
             <?php if (empty($customerOrders)) { ?>
 
@@ -264,7 +498,12 @@ content="width=device-width, initial-scale=1.0"
                             $order
                             && (int)$order['order_id'] === (int)$customerOrder['order_id']
                         ) ? 'active' : ''; ?>"
-                        href="track.php?id=<?= (int)$customerOrder['order_id']; ?>"
+                       href="track.php?<?= http_build_query([
+    'id' => (int)$customerOrder['order_id'],
+    'status' => $statusFilter,
+    'date_from' => $dateFrom,
+    'date_to' => $dateTo
+]); ?>"
                     >
 
                         <div style="
@@ -489,11 +728,6 @@ content="width=device-width, initial-scale=1.0"
                         'M d, Y h:i A',
                         strtotime($order['created_at'])
                     ); ?></div>
-                </div>
-
-                <div>
-                    <strong>Delivery Address</strong>
-                    <div><?= htmlspecialchars($order['delivery_address'] ?? ''); ?></div>
                 </div>
 
                 <?php if (!empty($order['completed_at'])) { ?>

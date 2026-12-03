@@ -11,6 +11,93 @@
         <a href="expenses.php?action=create" class="btn">+ New Expense Item</a>
     </div>
 
+    
+
+<form method="GET" action="expenses.php" class="card" style="padding: 20px; margin-bottom: 20px;">
+
+    <input type="hidden" name="action" value="">
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px;">
+
+        <div>
+            <label for="search">Search Expense</label>
+            <input
+                type="text"
+                id="search"
+                name="search"
+                placeholder="Enter expense name or description"
+                value="<?= htmlspecialchars($filters['search'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                style="width: 100%; padding: 10px;"
+            >
+        </div>
+
+        <div>
+            <label for="category">Expense Category</label>
+            <select id="category" name="category" style="width: 100%; padding: 10px;">
+                <option value="">All Categories</option>
+                <?php
+                $categories = [
+                    'Raw Materials',
+                    'Packaging Materials',
+                    'Labor Cost',
+                    'Utilities',
+                    'Fuel',
+                    'Repair and Maintenance',
+                    'Taxes and Licenses',
+                    'Employee Contributions',
+                    'Office Supplies'
+                ];
+
+                foreach ($categories as $category) {
+                ?>
+                    <option value="<?= htmlspecialchars($category, ENT_QUOTES, 'UTF-8'); ?>"
+                        <?= ($filters['category'] ?? '') === $category ? 'selected' : ''; ?>>
+                        <?= htmlspecialchars($category); ?>
+                    </option>
+                <?php } ?>
+            </select>
+        </div>
+
+        <div>
+            <label for="date_from">Date From</label>
+            <input
+                type="date"
+                id="date_from"
+                name="date_from"
+                value="<?= htmlspecialchars($filters['date_from'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                style="width: 100%; padding: 10px;"
+            >
+        </div>
+
+        <div>
+            <label for="date_to">Date To</label>
+            <input
+                type="date"
+                id="date_to"
+                name="date_to"
+                value="<?= htmlspecialchars($filters['date_to'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                style="width: 100%; padding: 10px;"
+            >
+        </div>
+
+    </div>
+
+    <div style="display: flex; gap: 10px; margin-top: 15px;">
+        <button type="submit" class="btn btn-primary">
+            Apply Filters
+        </button>
+
+        <a href="expenses.php" class="btn btn-secondary"
+       style="background: #757575; color: white;">
+            Reset
+        </a>
+    </div>
+
+</form>
+
+
+
+    
     <div class="card" style="padding:0; overflow:hidden; border-radius:12px;">
         <table>
             <tr>

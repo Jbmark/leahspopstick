@@ -17,11 +17,42 @@ class ExpenseController{
         }
     }
 
-    public function index(){
-        $this->guard();
-        $expenses = $this->expenseModel->getAllExpenses();
-        include 'app/views/expenses/index.php';
+   
+public function index(){
+    $this->guard();
+
+    $filters = [
+        'search' => trim($_GET['search'] ?? ''),
+        'category' => trim($_GET['category'] ?? ''),
+        'date_from' => $_GET['date_from'] ?? '',
+        'date_to' => $_GET['date_to'] ?? ''
+    ];
+
+    // Validate date format.
+    foreach (['date_from', 'date_to'] as $dateField) {
+        if (
+            $filters[$dateField] !== '' &&
+            !preg_match('/^\d{4}-\d{2}-\d{2}$/', $filters[$dateField])
+        ) {
+            $filters[$dateField] = '';
+        }
     }
+
+    // Prevent an invalid date range.
+    if (
+        $filters['date_from'] !== '' &&
+        $filters['date_to'] !== '' &&
+        $filters['date_from'] > $filters['date_to']
+    ) {
+        $filters['date_from'] = '';
+        $filters['date_to'] = '';
+    }
+
+    $expenses = $this->expenseModel->getAllExpenses($filters);
+
+    include 'app/views/expenses/index.php';
+}
+
 
     public function create(){
         $this->guard();

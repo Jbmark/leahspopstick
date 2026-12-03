@@ -316,13 +316,15 @@ body {
             required
         >
 
-        <label for="address">Delivery Address</label>
-        <textarea
-            id="address"
-            name="address"
-            rows="3"
-            required
-        ><?= htmlspecialchars($address, ENT_QUOTES, 'UTF-8') ?></textarea>
+   <label for="address">Customer Address</label>
+<p>Enter your business or contact address.</p>
+
+<textarea
+    id="address"
+    name="address"
+    rows="3"
+    required
+><?= htmlspecialchars($address, ENT_QUOTES, 'UTF-8') ?></textarea>
 
         <label for="password">Password</label>
         <input

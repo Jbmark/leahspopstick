@@ -16,20 +16,63 @@ class InventoryBatch
      * Get all inventory batches.
      * Oldest batches appear first for easy FIFO monitoring.
      */
-    public function getAllBatches()
-    {
-        $sql = "
-            SELECT
-                ib.*,
-                p.product_name
-            FROM inventory_batches ib
-            JOIN products p
-                ON ib.product_id = p.product_id
-            ORDER BY ib.date_received ASC
+   
+public function getAllBatches($filters = [])
+{
+    $sql = "
+        SELECT
+            ib.*,
+            p.product_name
+        FROM inventory_batches ib
+        JOIN products p
+            ON ib.product_id = p.product_id
+        WHERE 1 = 1
+    ";
+
+    $params = [];
+
+    // Search batch number or product name.
+    if (!empty($filters['search'])) {
+        $sql .= "
+            AND (
+                ib.batch_number LIKE ?
+                OR p.product_name LIKE ?
+            )
         ";
 
-        return $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        $search = '%' . $filters['search'] . '%';
+        $params[] = $search;
+        $params[] = $search;
     }
+
+    // Filter by batch status.
+    if (!empty($filters['status'])) {
+        $sql .= " AND ib.status = ?";
+        $params[] = $filters['status'];
+    }
+
+    // Filter by received date.
+    if (!empty($filters['date_from'])) {
+        $sql .= " AND ib.date_received >= ?";
+        $params[] = $filters['date_from'];
+    }
+
+    if (!empty($filters['date_to'])) {
+        $sql .= " AND ib.date_received <= ?";
+        $params[] = $filters['date_to'];
+    }
+
+    // Preserve oldest-first batch ordering.
+    $sql .= "
+        ORDER BY ib.date_received ASC, ib.batch_id ASC
+    ";
+
+    $stmt = $this->pdo->prepare($sql);
+    $stmt->execute($params);
+
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
 
     /**
      * Add a new inventory batch.
@@ -99,9 +142,9 @@ class InventoryBatch
      * Get current stock per active finished product.
      */
     
-public function getCurrentStock()
+public function getCurrentStock($filters = [])
 {
-    $stmt = $this->pdo->query("
+    $sql = "
         SELECT
             p.product_id,
             p.product_name,
@@ -116,6 +159,17 @@ public function getCurrentStock()
             ON p.product_id = ib.product_id
             AND ib.status = 'Available'
         WHERE p.status = 'Active'
+    ";
+
+    $params = [];
+
+    // Search by product name.
+    if (!empty($filters['search'])) {
+        $sql .= " AND p.product_name LIKE ?";
+        $params[] = '%' . $filters['search'] . '%';
+    }
+
+    $sql .= "
         GROUP BY
             p.product_id,
             p.product_name,
@@ -124,9 +178,28 @@ public function getCurrentStock()
             p.selling_price,
             p.reorder_level,
             p.unit
-        ORDER BY p.product_name ASC
-    ");
+    ";
+
+    // Filter by stock status after calculating current stock.
+    if (!empty($filters['stock_status'])) {
+
+        if ($filters['stock_status'] === 'low') {
+            $sql .= "
+                HAVING current_stock <= p.reorder_level
+            ";
+        } elseif ($filters['stock_status'] === 'in_stock') {
+            $sql .= "
+                HAVING current_stock > p.reorder_level
+            ";
+        }
+    }
+
+    $sql .= " ORDER BY p.product_name ASC";
+
+    $stmt = $this->pdo->prepare($sql);
+    $stmt->execute($params);
 
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
+
 }

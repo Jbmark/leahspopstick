@@ -57,8 +57,8 @@ $email = trim(
     ?? ($loggedInCustomer['email'] ?? '')
 );
 
-$delivery_address = trim(
-    $_POST['delivery_address']
+$customer_address = trim(
+    $_POST['customer_address']
     ?? ($loggedInCustomer['address'] ?? '')
 );
 
@@ -231,11 +231,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $error_message = "Please enter your contact number.";
 
-        } elseif ($delivery_address === '') {
-
-            $error_message = "Please enter your delivery address.";
-
-        } else {
+       } else {
 
             $has_items = false;
 
@@ -258,69 +254,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 try {
 
                     /*
-                     * CUSTOMER MANAGEMENT
-                     */
+ * CUSTOMER MANAGEMENT
+ */
 
-                    if ($loggedInCustomer !== null) {
+if ($loggedInCustomer !== null) {
 
-                        $customer_id =
-                            (int) $loggedInCustomer['customer_id'];
+    // Use the existing customer's account.
+    // Profile information is managed through My Profile.
 
-                        $updateCustomer = $pdo->prepare(
-                            "UPDATE customers
-                             SET customer_name = ?,
-                                 contact_number = ?,
-                                 email = ?,
-                                 address = ?
-                             WHERE customer_id = ?"
-                        );
+    $customer_id = (int) $loggedInCustomer['customer_id'];
 
-                        $updateCustomer->execute([
-                            $customer_name,
-                            $contact_number,
-                            $email !== '' ? $email : null,
-                            $delivery_address,
-                            $customer_id
-                        ]);
+} else {
 
-                    } else {
+    // Preserve guest checkout behavior.
+    $existing_customer =
+        $customerModel->findByContact($contact_number);
 
-                        // Preserve guest checkout behavior.
-                        $existing_customer =
-                            $customerModel->findByContact($contact_number);
+    if ($existing_customer) {
 
-                        if ($existing_customer) {
+        $customer_id =
+            (int) $existing_customer['customer_id'];
 
-                            $customer_id =
-                                (int) $existing_customer['customer_id'];
+    } else {
 
-                        } else {
+        $customer_id = $customerModel->create(
+            $customer_name,
+            $contact_number,
+            $email !== '' ? $email : null,
+            $customer_address
+        );
+    }
+}
 
-                            $customer_id = $customerModel->create(
-                                $customer_name,
-                                $contact_number,
-                                $email !== '' ? $email : null,
-                                $delivery_address
-                            );
-                        }
-                    }
+                 /*
+ * CREATE WEBSITE ORDER
+ */
 
-                    /*
-                     * CREATE WEBSITE ORDER
-                     */
-
-                    $order_id = $orderModel->createOrder(
-                        $customer_id,
-                        'Website',
-                        $delivery_address,
-                        $remarks,
-                        $product_ids,
-                        $quantities,
-                        null,
-                        $customer_name,
-                        $contact_number
-                    );
-
+$order_id = $orderModel->createOrder(
+    $customer_id,
+    'Website',
+    $remarks,
+    $product_ids,
+    $quantities,
+    null,
+    $customer_name,
+    $contact_number
+);
                     // Clear the cart only after successful order creation.
                     $_SESSION['cart'] = [];
 
@@ -1065,55 +1044,70 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body>
 
 
-<!-- =========================
-     STOREFRONT HEADER
-========================= -->
+<!-- CUSTOMER NAVIGATION -->
 
-<header
-    style="
-        background:#FFFFFF;
-        border-bottom:1px solid #E5E9F0;
-        padding:18px 6%;
-    "
->
+<nav class="shop-navbar">
 
-    <div
-        style="
-            max-width:1200px;
-            margin:0 auto;
-            display:flex;
-            justify-content:space-between;
-            align-items:center;
-            gap:20px;
-        "
-    >
-
-       <a href="index.php" class="nav-brand">
+    <a href="index.php" class="nav-brand">
         <img
-           src="images/leah-logo.png"
+            src="images/leah-logo.png"
             alt="Leah Wooden Products"
             class="brand-logo"
         >
         <span class="brand-name">Leah Wooden Products</span>
     </a>
 
+    <div class="nav-links">
 
-        <a
-            href="track.php"
-            style="
-                text-decoration:none;
-                color:#1B5E20;
-                font-size:14px;
-                font-weight:600;
-            "
-        >
+        <a href="index.php">
+            Home
+        </a>
+
+        <a href="index.php#catalog">
+            Products
+        </a>
+
+        <a href="order.php" class="nav-track-btn">
+            Place an Order
+        </a>
+
+        <a href="track.php">
             Track Order
         </a>
 
+        <?php if ($loggedInCustomer !== null) { ?>
+
+            <span class="customer-welcome">
+                Hi, <?= htmlspecialchars(
+                    $loggedInCustomer['customer_name'] ?? 'Customer',
+                    ENT_QUOTES,
+                    'UTF-8'
+                ); ?>
+            </span>
+
+            <a href="profile.php">
+                My Profile
+            </a>
+
+            <a href="logout.php">
+                Log Out
+            </a>
+
+        <?php } else { ?>
+
+            <a href="login.php">
+                Customer Login
+            </a>
+
+            <a href="register.php">
+                Register
+            </a>
+
+        <?php } ?>
+
     </div>
 
-</header>
-
+</nav>
 
 <!-- =========================
      ORDER FORM
@@ -1126,9 +1120,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <!-- LEFT: CUSTOMER INFORMATION -->
         <div class="checkout-panel">
             <h2>Customer Information</h2>
-            <p class="checkout-subtitle">
-                Please verify your delivery details.
-            </p>
+<p class="checkout-subtitle">
+    Please verify your customer information before placing your order.
+</p>
 
             <?php if (!empty($error_message)) { ?>
                 <div class="alert-box alert-error">
@@ -1161,10 +1155,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
 
                     <div class="customer-profile-row">
-                        <span class="customer-profile-label">Delivery Address</span>
-                        <span class="customer-profile-value">
-                            <?= htmlspecialchars($delivery_address); ?>
-                        </span>
+                        <span class="customer-profile-label">Customer Address</span>
+<span class="customer-profile-value">
+    <?= htmlspecialchars($customer_address); ?>
+</span>
                     </div>
                 </div>
 
@@ -1207,13 +1201,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
 
                     <div class="field-group">
-                        <label for="delivery_address">Delivery Address</label>
+                        <label for="customer_address">Customer Address</label>
                         <textarea
-                            form="order-form"
-                            id="delivery_address"
-                            name="delivery_address"
-                            required
-                        ><?= htmlspecialchars($delivery_address); ?></textarea>
+    form="order-form"
+    id="customer_address"
+    name="customer_address"
+><?= htmlspecialchars($customer_address); ?></textarea>
                     </div>
                 </div>
 
@@ -1359,11 +1352,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <strong id="summary-subtotal">₱0.00</strong>
         </div>
 
-        <div class="summary-total-row">
-            <span>Charges</span>
-            <strong id="summary-charges">₱0.00</strong>
-        </div>
-
         <div class="summary-total-row summary-grand-total">
             <span>Total</span>
             <strong id="summary-total">₱0.00</strong>
@@ -1417,14 +1405,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const container = document.querySelector('.visual-cart');
     const summaryItems = document.getElementById('summary-items');
     const subtotalDisplay = document.getElementById('summary-subtotal');
-    const chargesDisplay = document.getElementById('summary-charges');
     const totalDisplay = document.getElementById('summary-total');
     const notice = document.getElementById('summary-notice');
     const orderForm = document.querySelector('form[method="POST"]');
 
     if (!container || !orderForm) return;
-
-    const charges = 0;
 
     const peso = new Intl.NumberFormat('en-PH', {
         style: 'currency',
@@ -1543,8 +1528,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         subtotalDisplay.textContent = peso.format(subtotal);
-        chargesDisplay.textContent = peso.format(charges);
-        totalDisplay.textContent = peso.format(subtotal + charges);
+totalDisplay.textContent = peso.format(subtotal);
 
         if (itemCount === 0) {
             notice.textContent = 'Choose a product from the catalog first.';

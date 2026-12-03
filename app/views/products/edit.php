@@ -60,14 +60,32 @@
                     </select>
                 </div>
 
-                <div class="form-group">
-                    <label>Unit Measurement</label>
-                    <input
-                        name="unit"
-                        value="<?= htmlspecialchars($item['unit']); ?>"
-                        required
-                    >
-                </div>
+               
+<div class="form-group">
+    <label>Unit Measurement</label>
+    <input
+        name="unit"
+        value="<?= htmlspecialchars($item['unit']); ?>"
+        required
+    >
+</div>
+
+<div class="form-group">
+    <label>Pieces per Box</label>
+    <input
+        type="number"
+        name="pieces_per_box"
+        min="1"
+        step="1"
+        value="<?= htmlspecialchars((string) ($item['pieces_per_box'] ?? '')); ?>"
+        placeholder="e.g., 1000"
+    >
+    <small style="color: #666;">
+        Number of individual pieces contained in one box.
+        You can change this value anytime.
+    </small>
+</div>
+
 
                 <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
 
@@ -138,9 +156,87 @@
                         name="image"
                         accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                     >
-                    <small>JPG, PNG, or WEBP. Maximum size: 2 MB.</small>
+                    <small>JPG, PNG, or WEBP. Maximum size: 5 MB.</small>
+                </div>
+                
+               
+<div class="form-group">
+    <label>Existing Additional Product Images</label>
+
+    <?php if (!empty($additionalImages)) { ?>
+        <div style="display:flex; flex-wrap:wrap; gap:12px;">
+
+            <?php foreach ($additionalImages as $galleryImage) { ?>
+
+                <div style="
+                    width:120px;
+                    display:flex;
+                    flex-direction:column;
+                    gap:6px;
+                ">
+
+                    <img
+                        src="/public/<?= htmlspecialchars(
+                            ltrim($galleryImage['image_path'], '/'),
+                            ENT_QUOTES,
+                            'UTF-8'
+                        ); ?>"
+                        alt="Additional product image"
+                        style="
+                            width:120px;
+                            height:120px;
+                            object-fit:cover;
+                            border-radius:8px;
+                            border:1px solid #ddd;
+                        "
+                    >
+
+                    <button
+                        type="submit"
+                        name="delete_additional_image"
+                        value="<?= (int) $galleryImage['image_id']; ?>"
+                        formnovalidate
+                        onclick="return confirm('Are you sure you want to delete this image?');"
+                        style="
+                            background:#FFEBEE;
+                            color:#C62828;
+                            border:1px solid #FFCDD2;
+                            border-radius:6px;
+                            padding:7px;
+                            cursor:pointer;
+                            font-size:13px;
+                            font-weight:600;
+                        "
+                    >
+                        Delete
+                    </button>
+
                 </div>
 
+            <?php } ?>
+
+        </div>
+    <?php } else { ?>
+        <p>No additional images uploaded yet.</p>
+    <?php } ?>
+</div>
+
+
+<div class="form-group">
+    <label>Upload More Product Images (Optional)</label>
+
+    <p style="font-size:13px; color:#666;">
+        Existing gallery images will be retained.
+        JPG, PNG, or WEBP; maximum 5 MB per image.
+    </p>
+
+    <input
+        type="file"
+        name="additional_images[]"
+        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+        multiple
+    >
+</div>
                 <button
                     type="submit"
                     class="btn-login"

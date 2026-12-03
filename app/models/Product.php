@@ -9,8 +9,8 @@ class Product
         $this->pdo = $pdo;
     }
 ///////////////////////////////////////
-    
-public function getAll($category = '')
+   
+public function getAll($filters = [])
 {
     $sql = "
         SELECT p.*,
@@ -19,10 +19,27 @@ public function getAll($category = '')
         LEFT JOIN inventory_batches ib
             ON p.product_id = ib.product_id
             AND ib.status = 'Available'
+        WHERE 1=1
     ";
 
-    if ($category !== '') {
-        $sql .= " WHERE p.category = ?";
+    $params = [];
+
+    // Search by product name
+    if (!empty($filters['search'])) {
+        $sql .= " AND p.product_name LIKE ?";
+        $params[] = '%' . trim($filters['search']) . '%';
+    }
+
+    // Filter by category
+    if (!empty($filters['category'])) {
+        $sql .= " AND p.category = ?";
+        $params[] = $filters['category'];
+    }
+
+    // Filter by product status
+    if (!empty($filters['status'])) {
+        $sql .= " AND p.status = ?";
+        $params[] = $filters['status'];
     }
 
     $sql .= "
@@ -31,36 +48,38 @@ public function getAll($category = '')
     ";
 
     $stmt = $this->pdo->prepare($sql);
-
-    if ($category !== '') {
-        $stmt->execute([$category]);
-    } else {
-        $stmt->execute();
-    }
+    $stmt->execute($params);
 
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
 //////////////////////////////////////////////
-    public function create($data)
-    {
-        $stmt = $this->pdo->prepare("
-            INSERT INTO products
-                (product_name, description, unit, selling_price,
-                 reorder_level, category, image)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        ");
+    
+public function create($data)
+{
+    $piecesPerBox = (
+        isset($data['pieces_per_box']) &&
+        $data['pieces_per_box'] !== ''
+    ) ? (int) $data['pieces_per_box'] : null;
 
-        return $stmt->execute([
-            $data['product_name'],
-            $data['description'] ?? '',
-            $data['unit'],
-            $data['selling_price'],
-            $data['reorder_level'],
-            $data['category'] ?? 'Uncategorized',
-            $data['image'] ?? null
-        ]);
-    }
+    $stmt = $this->pdo->prepare("
+        INSERT INTO products
+            (product_name, description, unit, pieces_per_box,
+             selling_price, reorder_level, category, image)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ");
+
+    return $stmt->execute([
+        $data['product_name'],
+        $data['description'] ?? '',
+        $data['unit'],
+        $piecesPerBox,
+        $data['selling_price'],
+        $data['reorder_level'],
+        $data['category'] ?? 'Uncategorized',
+        $data['image'] ?? null
+    ]);
+}
 
     public function getById($id)
     {
@@ -72,32 +91,93 @@ public function getAll($category = '')
 
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
+    
+    // Save additional product images
+public function addAdditionalImages($productId, $images)
+{
+    if (empty($images)) {
+        return true;
+    }
 
-    public function update($id, $data)
-    {
-        $stmt = $this->pdo->prepare("
-            UPDATE products
-            SET product_name = ?,
-                description = ?,
-                unit = ?,
-                selling_price = ?,
-                reorder_level = ?,
-                category = ?,
-                image = ?
-            WHERE product_id = ?
-        ");
+    $stmt = $this->pdo->prepare("
+        INSERT INTO product_images
+            (product_id, image_path)
+        VALUES (?, ?)
+    ");
 
-        return $stmt->execute([
-            $data['product_name'],
-            $data['description'] ?? '',
-            $data['unit'],
-            $data['selling_price'],
-            $data['reorder_level'],
-            $data['category'] ?? 'Uncategorized',
-            $data['image'] ?? null,
-            $id
+    foreach ($images as $imagePath) {
+        $stmt->execute([
+            $productId,
+            $imagePath
         ]);
     }
+
+    return true;
+}
+
+// Get additional product images
+public function getAdditionalImages($productId)
+{
+    $stmt = $this->pdo->prepare("
+        SELECT image_id, image_path
+        FROM product_images
+        WHERE product_id = ?
+        ORDER BY image_id ASC
+    ");
+
+    $stmt->execute([$productId]);
+
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+    
+    // Delete one additional product image
+public function deleteAdditionalImage($imageId, $productId)
+{
+    $stmt = $this->pdo->prepare("
+        DELETE FROM product_images
+        WHERE image_id = ?
+        AND product_id = ?
+    ");
+
+    return $stmt->execute([
+        $imageId,
+        $productId
+    ]);
+}
+
+    
+public function update($id, $data)
+{
+    $piecesPerBox = (
+        isset($data['pieces_per_box']) &&
+        $data['pieces_per_box'] !== ''
+    ) ? (int) $data['pieces_per_box'] : null;
+
+    $stmt = $this->pdo->prepare("
+        UPDATE products
+        SET product_name = ?,
+            description = ?,
+            unit = ?,
+            pieces_per_box = ?,
+            selling_price = ?,
+            reorder_level = ?,
+            category = ?,
+            image = ?
+        WHERE product_id = ?
+    ");
+
+    return $stmt->execute([
+        $data['product_name'],
+        $data['description'] ?? '',
+        $data['unit'],
+        $piecesPerBox,
+        $data['selling_price'],
+        $data['reorder_level'],
+        $data['category'] ?? 'Uncategorized',
+        $data['image'] ?? null,
+        $id
+    ]);
+}
 
     public function deactivate($id)
     {

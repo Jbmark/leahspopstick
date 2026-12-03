@@ -82,65 +82,68 @@ $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 </head>
 
 <body>
-
-<!-- NAVIGATION -->
+<!-- CUSTOMER NAVIGATION -->
 
 <nav class="shop-navbar">
 
-
-<a href="index.php" class="nav-brand">
+    <a href="index.php" class="nav-brand">
         <img
-           src="images/leah-logo.png"
+            src="images/leah-logo.png"
             alt="Leah Wooden Products"
             class="brand-logo"
         >
         <span class="brand-name">Leah Wooden Products</span>
     </a>
-    
 
-<div class="nav-links">
+    <div class="nav-links">
 
-    <a href="index.php">
-        Home
-    </a>
-
-    <a href="#catalog">
-        Products
-    </a>
-
-    <a href="track.php" class="nav-track-btn">
-        Track Order
-    </a>
-
-
-    <?php if ($loggedInCustomer !== null) { ?>
-
-        <span class="customer-welcome">
-            Hi, <?= htmlspecialchars(
-                $loggedInCustomer['customer_name'] ?? 'Customer',
-                ENT_QUOTES,
-                'UTF-8'
-            ); ?>
-        </span>
-
-        <a href="logout.php">
-            Log Out
+        <a href="index.php">
+            Home
         </a>
 
-    <?php } else { ?>
-
-        <a href="login.php">
-            Customer Login
+        <a href="index.php#catalog">
+            Products
         </a>
 
-        <a href="register.php">
-            Register
+        <a href="order.php" class="nav-track-btn">
+            Place an Order
         </a>
 
-    <?php } ?>
+        <a href="track.php">
+            Track Order
+        </a>
 
-</div>
+        <?php if ($loggedInCustomer !== null) { ?>
 
+            <span class="customer-welcome">
+                Hi, <?= htmlspecialchars(
+                    $loggedInCustomer['customer_name'] ?? 'Customer',
+                    ENT_QUOTES,
+                    'UTF-8'
+                ); ?>
+            </span>
+
+            <a href="profile.php">
+                My Profile
+            </a>
+
+            <a href="logout.php">
+                Log Out
+            </a>
+
+        <?php } else { ?>
+
+            <a href="login.php">
+                Customer Login
+            </a>
+
+            <a href="register.php">
+                Register
+            </a>
+
+        <?php } ?>
+
+    </div>
 
 </nav>
 
@@ -322,145 +325,127 @@ $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     <!-- PRODUCT GRID -->
 
-    <div class="products-matrix">
+    
+<div class="products-matrix">
 
-        <?php if (empty($products)) { ?>
+    <?php if (empty($products)) { ?>
 
-            <div class="product-item-card">
+        <div class="product-item-card">
+            <div class="card-details">
+                <h3>No Products Available</h3>
+
+                <p>
+                    <?= $category !== ''
+                        ? 'There are currently no products in this category.'
+                        : 'There are currently no active products available.'; ?>
+                </p>
+            </div>
+        </div>
+
+    <?php } else { ?>
+
+        <?php foreach ($products as $p) { ?>
+
+            <?php
+                $isOutOfStock = (float) $p['current_stock'] <= 0;
+            ?>
+
+            <div class="product-item-card" style="position: relative;">
+
+                <a
+                    href="product.php?id=<?= (int) $p['product_id']; ?>"
+                    aria-label="View <?= htmlspecialchars($p['product_name'], ENT_QUOTES, 'UTF-8'); ?> details"
+                    style="position: absolute; inset: 0; z-index: 1;"
+                ></a>
+
+                <a
+                    href="product.php?id=<?= (int) $p['product_id']; ?>"
+                    class="card-image-placeholder"
+                    style="display:block; text-decoration:none; position:relative; z-index:2;"
+                >
+                    <?php if (!empty($p['image'])) { ?>
+                        <img
+                            src="/public/<?= htmlspecialchars(ltrim($p['image'], '/'), ENT_QUOTES, 'UTF-8'); ?>"
+                            alt="<?= htmlspecialchars($p['product_name'], ENT_QUOTES, 'UTF-8'); ?>"
+                        >
+                    <?php } else { ?>
+                        <span>🪵 Wooden Product</span>
+                    <?php } ?>
+
+                    <?php if ($isOutOfStock) { ?>
+                        <span class="out-of-stock-badge">
+                            OUT OF STOCK
+                        </span>
+                    <?php } ?>
+                </a>
 
                 <div class="card-details">
 
+                    <?php if (!empty($p['category'])) { ?>
+                        <span class="product-category">
+                            <?= htmlspecialchars($p['category']); ?>
+                        </span>
+                    <?php } ?>
+
                     <h3>
-                        No Products Available
+                        <?= htmlspecialchars($p['product_name']); ?>
                     </h3>
 
                     <p>
-    <?= $category !== ''
-        ? 'There are currently no products in this category.'
-        : 'There are currently no active products available.'; ?>
-</p>
+                        <?= htmlspecialchars(
+                            $p['description']
+                            ?: 'Quality wooden product for food and business use.'
+                        ); ?>
+                    </p>
+
+                    <div class="card-price-row">
+                        <div class="price-box">
+                            <span class="label">Price</span>
+
+                            <span class="price-val">
+                                ₱<?= number_format($p['selling_price'], 2); ?>
+                            </span>
+                        </div>
+
+                        <span class="unit-badge">
+                            Per <?= htmlspecialchars($p['unit']); ?>
+                        </span>
+                    </div>
+
+                    <div class="stock-info">
+                        <span class="stock-label">Available Stock</span>
+
+                        <span class="stock-value">
+                            <?= number_format((float) $p['current_stock'], 0); ?>
+                            <?= htmlspecialchars($p['unit']); ?>
+                        </span>
+                    </div>
+
+                    <?php if ($isOutOfStock) { ?>
+
+                        <button type="button" class="btn-card" disabled>
+                            Out of Stock
+                        </button>
+
+                    <?php } else { ?>
+
+                        <a
+                            href="order.php?product_id=<?= (int) $p['product_id']; ?>"
+                            class="btn-card"
+                            style="position: relative; z-index: 2;"
+                        >
+                            Order This Product
+                        </a>
+
+                    <?php } ?>
 
                 </div>
 
             </div>
 
-        <?php } else { ?>
-
-            <?php foreach ($products as $p) { ?>
-
-                <div
-    class="product-item-card"
-    role="link"
-    tabindex="0"
-    onclick="window.location.href='order.php?product_id=<?= (int) $p['product_id']; ?>'"
-    onkeydown="if (event.target === this && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); window.location.href='index.php?add_to_cart=<?= (int) $p['product_id']; ?>'; }"
->
-
-           
-
-
-<div class="card-image-placeholder">
-    <?php if (!empty($p['image'])) { ?>
-        
-<img
-    src="/public/<?= htmlspecialchars(
-        ltrim($p['image'], '/'),
-        ENT_QUOTES,
-        'UTF-8'
-    ); ?>"
-    alt="<?= htmlspecialchars(
-        $p['product_name'],
-        ENT_QUOTES,
-        'UTF-8'
-    ); ?>"
->
-    <?php } else { ?>
-        <span>🪵 Wooden Product</span>
-    <?php } ?>
-</div>
-
-
-
-
-                    <div class="card-details">
-                        <?php if (!empty($p['category'])) { ?>
-    <span class="product-category">
-        <?= htmlspecialchars($p['category']); ?>
-    </span>
-<?php } ?>
-
-                        <h3>
-                            <?= htmlspecialchars(
-                                $p['product_name']
-                            ); ?>
-                        </h3>
-
-
-                        <p>
-                            <?= htmlspecialchars(
-                                $p['description']
-                                ?: 'Quality wooden product for food and business use.'
-                            ); ?>
-                        </p>
-
-
-                        <div class="card-price-row">
-
-                            <div class="price-box">
-
-                                <span class="label">
-                                    Price
-                                </span>
-
-                                <span class="price-val">
-                                    ₱<?= number_format(
-                                        $p['selling_price'],
-                                        2
-                                    ); ?>
-                                </span>
-
-                            </div>
-
-
-                            <span class="unit-badge">
-
-                                Per
-                                <?= htmlspecialchars(
-                                    $p['unit']
-                                ); ?>
-
-                            </span>
-                        </div>
-
-                        <div class="stock-info">
-                            <span class="stock-label">Available Stock</span>
-
-                            <span class="stock-value">
-                                   <?= number_format((float) $p['current_stock'], 0); ?>
-
-                                <?= htmlspecialchars($p['unit']); ?>
-                             </span>
-                        </div>
-
-
-                        
-                    <a
-                        href="order.php?product_id=<?= (int) $p['product_id']; ?>"
-                        class="btn-card"
-                    >
-                        Order This Product
-                    </a>
-
-
-                    </div>
-
-                </div>
-
-            <?php } ?>
-
         <?php } ?>
 
-    </div>
+    <?php } ?>
 
 </div>
 
@@ -502,3 +487,4 @@ $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 </body>
 
 </html>
+

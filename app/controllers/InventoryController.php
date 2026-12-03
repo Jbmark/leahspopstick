@@ -197,7 +197,7 @@ $batch_number = $prefix .
             $_SESSION['success'] =
                 "Inventory batch {$batch_number} added successfully.";
 
-           // Open the saved batch's QR code page.
+           // Open the saved batch's details page.
 header(
     "Location: inventory.php?action=view_batch&id="
     . $batch_id
@@ -230,13 +230,6 @@ exit;
 
     break;
        
-    
-case 'scan_qr':
-
-    include 'app/views/inventory/scan_qr.php';
-
-    break;            
-                
                 
 
 case 'view_batch':
@@ -299,7 +292,7 @@ case 'view_batch':
     $batchHistory = $historyStmt->fetchAll(PDO::FETCH_ASSOC);
 
     // Display batch details and history
-    include 'app/views/inventory/batch_qr.php';
+  include 'app/views/inventory/batch_details.php';
 
     break;
      
@@ -309,83 +302,33 @@ case 'view_batch':
             | DEFAULT INVENTORY DASHBOARD
             |--------------------------------------------------------------------------
             */
-            default:
+          
+default:
 
-                $stocks = $this->batchModel->getCurrentStock();
+    // Product Stock Overview filters.
+    $stockFilters = [
+        'search' => trim($_GET['product_search'] ?? ''),
+        'stock_status' => $_GET['stock_status'] ?? ''
+    ];
 
-                $batches = $this->batchModel->getAllBatches();
+    // FIFO Batches Ledger filters.
+    $batchFilters = [
+        'search' => trim($_GET['batch_search'] ?? ''),
+        'status' => $_GET['batch_status'] ?? '',
+        'date_from' => $_GET['date_from'] ?? '',
+        'date_to' => $_GET['date_to'] ?? ''
+    ];
 
-                include 'app/views/inventory/index.php';
+    // Retrieve filtered inventory records.
+    $stocks = $this->batchModel->getCurrentStock($stockFilters);
+
+    $batches = $this->batchModel->getAllBatches($batchFilters);
+
+    include 'app/views/inventory/index.php';
+    break;
+
         }
     }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | FIFO DEDUCTION
-    |--------------------------------------------------------------------------
-    |
-    | This method deducts inventory from the oldest available batches first.
-    |
-    */
-    public function deductFIFO(
-        $product_id,
-        $qty,
-        $order_id,
-        $user_id
-    ) {
-        $remaining = $qty;
-
-        $batches = $this->batchModel->getAvailableBatches($product_id);
-
-        foreach ($batches as $batch) {
-
-            if ($remaining <= 0) {
-                break;
-            }
-
-            $available = (float)$batch['quantity_remaining'];
-
-            $deduct = min($remaining, $available);
-
-            $newRemaining = $available - $deduct;
-
-            $stmt = $this->pdo->prepare("
-                UPDATE inventory_batches
-                SET
-                    quantity_remaining = ?,
-                    status = CASE
-                        WHEN ? <= 0 THEN 'Depleted'
-                        ELSE 'Available'
-                    END
-                WHERE batch_id = ?
-            ");
-
-            $stmt->execute([
-                $newRemaining,
-                $newRemaining,
-                $batch['batch_id']
-            ]);
-
-            $this->transactionModel->record(
-                $product_id,
-                $batch['batch_id'],
-                'Stock Out',
-                $deduct,
-                $order_id,
-                $user_id,
-                'FIFO deduction'
-            );
-
-            $remaining -= $deduct;
-        }
-
-        if ($remaining > 0) {
-            throw new Exception("Not enough stock.");
-        }
-    }
-
-
 
 /*
 |--------------------------------------------------------------------------
@@ -476,10 +419,11 @@ public function consumeFIFO($order_id)
              * before deduction.
              */
             $stockStmt = $this->pdo->prepare("
-                SELECT COALESCE(SUM(quantity_remaining), 0)
-                FROM inventory_batches
-                WHERE product_id = ?
-            ");
+    SELECT COALESCE(SUM(quantity_remaining), 0)
+    FROM inventory_batches
+    WHERE product_id = ?
+      AND status = 'Available'
+");
 
             $stockStmt->execute([$product_id]);
             $stock_before = (int)$stockStmt->fetchColumn();

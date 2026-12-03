@@ -17,11 +17,18 @@
 
         <!-- PAGE HEADER -->
 
+       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
         <h1>Raw Materials</h1>
-
         <p>
             Manage raw materials and monitor available stock.
         </p>
+    </div>
+
+    <a href="raw_materials.php?action=create" class="btn">
+        + Add Raw Material
+    </a>
+</div>
 
 
         <!-- SUCCESS MESSAGE -->
@@ -55,24 +62,52 @@
         <?php endif; ?>
 
 
-        <!-- ADD RAW MATERIAL -->
-
-        <a
-            href="raw_materials.php?action=create"
-            class="btn"
-        >
-            + Add Raw Material
-        </a>
-
-
-        <br><br>
-
-
         <!-- INVENTORY TABLE -->
 
-        <h2>
-            Raw Material Inventory
-        </h2>
+<form method="GET" action="raw_materials.php"
+      style="display: flex; flex-wrap: wrap; align-items: end; gap: 15px; margin-bottom: 20px;">
+
+    <input type="hidden" name="action" value="index">
+
+    <div>
+        <label for="search">Search Material:</label>
+        <input
+            type="text"
+            id="search"
+            name="search"
+            placeholder="Enter material name"
+            value="<?= htmlspecialchars($_GET['search'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+            style="padding: 10px; border: 1px solid #ccc; border-radius: 6px;"
+        >
+    </div>
+
+    <div>
+        <label for="status">Material Status:</label>
+        <select name="status" id="status"
+                style="padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
+            <option value="">All Materials</option>
+            <option value="Active" <?= (($_GET['status'] ?? '') === 'Active') ? 'selected' : ''; ?>>Active</option>
+            <option value="Inactive" <?= (($_GET['status'] ?? '') === 'Inactive') ? 'selected' : ''; ?>>Inactive</option>
+        </select>
+    </div>
+
+    <div>
+        <label for="stock_status">Stock Status:</label>
+        <select name="stock_status" id="stock_status"
+                style="padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
+            <option value="">All Stock Levels</option>
+            <option value="low" <?= (($_GET['stock_status'] ?? '') === 'low') ? 'selected' : ''; ?>>Low Stock</option>
+            <option value="in_stock" <?= (($_GET['stock_status'] ?? '') === 'in_stock') ? 'selected' : ''; ?>>In Stock</option>
+        </select>
+    </div>
+
+    <button type="submit" class="btn">Apply Filters</button>
+
+    <a href="raw_materials.php#raw-material-inventory" class="btn"
+       style="background: #757575; color: white;">
+        Reset
+    </a>
+</form>
 
         <br>
 

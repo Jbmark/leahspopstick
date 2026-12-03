@@ -9,46 +9,80 @@
     <a href="products.php?action=create" class="btn">+ Add Product</a>
 </div>
 
+
 <form method="GET" action="products.php"
-      style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
+      style="display: flex; flex-wrap: wrap; align-items: end; gap: 15px; margin-bottom: 20px;">
 
     <input type="hidden" name="action" value="index">
 
-    <label for="category">Filter by Category:</label>
+    <div>
+        <label for="search">Search Product:</label>
+        <input
+            type="text"
+            id="search"
+            name="search"
+            placeholder="Enter product name"
+            value="<?= htmlspecialchars($search ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+            style="padding: 10px; border: 1px solid #ccc; border-radius: 6px;"
+        >
+    </div>
 
-    <select name="category" id="category"
-            onchange="this.form.submit()"
-            style="padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
+    <div>
+        <label for="category">Category:</label>
+        <select name="category" id="category"
+                style="padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
 
-        <option value=""
-            <?= empty($category) ? 'selected' : ''; ?>>
-            All Categories
-        </option>
+            <option value="">All Categories</option>
 
-        <option value="Wooden Utensils"
-            <?= $category === 'Wooden Utensils' ? 'selected' : ''; ?>>
-            Wooden Utensils
-        </option>
+            <option value="Wooden Utensils"
+                <?= $category === 'Wooden Utensils' ? 'selected' : ''; ?>>
+                Wooden Utensils
+            </option>
 
-        <option value="Wooden Sticks"
-            <?= $category === 'Wooden Sticks' ? 'selected' : ''; ?>>
-            Wooden Sticks
-        </option>
+            <option value="Wooden Sticks"
+                <?= $category === 'Wooden Sticks' ? 'selected' : ''; ?>>
+                Wooden Sticks
+            </option>
 
-        <option value="Food Accessories"
-            <?= $category === 'Food Accessories' ? 'selected' : ''; ?>>
-            Food Accessories
-        </option>
+            <option value="Food Accessories"
+                <?= $category === 'Food Accessories' ? 'selected' : ''; ?>>
+                Food Accessories
+            </option>
 
-        <option value="Uncategorized"
-            <?= $category === 'Uncategorized' ? 'selected' : ''; ?>>
-            Uncategorized
-        </option>
-    </select>
+            <option value="Uncategorized"
+                <?= $category === 'Uncategorized' ? 'selected' : ''; ?>>
+                Uncategorized
+            </option>
+        </select>
+    </div>
 
-    <noscript>
-        <button type="submit" class="btn">Filter</button>
-    </noscript>
+    <div>
+        <label for="status">Status:</label>
+        <select name="status" id="status"
+                style="padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
+
+            <option value="">All Statuses</option>
+
+            <option value="Active"
+                <?= $status === 'Active' ? 'selected' : ''; ?>>
+                Active
+            </option>
+
+            <option value="Inactive"
+                <?= $status === 'Inactive' ? 'selected' : ''; ?>>
+                Inactive
+            </option>
+        </select>
+    </div>
+
+    <button type="submit" class="btn">
+        Apply Filters
+    </button>
+
+    <a href="products.php" class="btn"
+       style="background: #757575; color: white;">
+        Reset
+    </a>
 
 </form>
 

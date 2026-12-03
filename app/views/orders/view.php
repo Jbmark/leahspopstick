@@ -1,13 +1,5 @@
-
 <?php include 'app/views/layouts/header.php'; ?>
 
-<?php
-$deliveryAddress = trim($order['delivery_address'] ?? '');
-$contactNumber = trim($order['contact_number'] ?? '');
-$mapsUrl = $deliveryAddress !== ''
-    ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($deliveryAddress)
-    : '';
-?>
 
 <style>
     .order-view-stack {
@@ -59,85 +51,6 @@ $mapsUrl = $deliveryAddress !== ''
         margin-top: 0;
     }
 
-    .logistics-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 18px;
-    }
-
-    .logistics-field {
-        min-width: 0;
-        padding: 20px;
-        background: #F8FAFC;
-        border: 1px solid #DCE5EE;
-        border-radius: 12px;
-    }
-
-    .logistics-label {
-        display: block;
-        margin-bottom: 10px;
-        color: #65758B;
-        font-size: 12px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: .5px;
-    }
-
-    .logistics-value {
-        display: block;
-        color: #1F2937;
-        font-size: 17px;
-        font-weight: 600;
-        line-height: 1.65;
-        overflow-wrap: anywhere;
-        white-space: pre-wrap;
-    }
-
-    .logistics-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 9px;
-        margin-top: 16px;
-    }
-
-    .logistics-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        min-height: 40px;
-        padding: 9px 14px;
-        border: 1px solid #C9D5E3;
-        border-radius: 8px;
-        background: #fff;
-        color: #24543A;
-        font-size: 13px;
-        font-weight: 700;
-        text-decoration: none;
-        cursor: pointer;
-    }
-
-    .logistics-btn:hover {
-        background: #EDF7EF;
-    }
-
-    .logistics-btn-primary {
-        background: #1B5E20;
-        color: #fff;
-        border-color: #1B5E20;
-    }
-
-    .logistics-btn-primary:hover {
-        background: #144A19;
-        color: #fff;
-    }
-
-    .logistics-empty {
-        color: #7A869A;
-        font-size: 14px;
-        font-style: italic;
-    }
-
     .order-info-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -182,7 +95,6 @@ $mapsUrl = $deliveryAddress !== ''
     }
 
     @media (max-width: 700px) {
-        .logistics-grid,
         .order-info-grid {
             grid-template-columns: minmax(0, 1fr);
         }
@@ -197,10 +109,6 @@ $mapsUrl = $deliveryAddress !== ''
 
         .order-workflow {
             padding: 17px;
-        }
-
-        .logistics-value {
-            font-size: 16px;
         }
     }
 </style>
@@ -225,7 +133,7 @@ $mapsUrl = $deliveryAddress !== ''
             </h1>
 
             <p>
-                Review the order, delivery details, customer information,
+                Review the order, customer information,
                 and order processing status.
             </p>
 
@@ -382,114 +290,6 @@ $mapsUrl = $deliveryAddress !== ''
             </section>
 
 
-            <!-- 2. DELIVERY LOGISTICS: DIRECTLY BELOW THE PACKING LIST -->
-            <section class="order-view-card">
-
-                <div class="order-view-card-header">
-                    <h2>Delivery Logistics</h2>
-                    <p>Contact and destination information for order delivery.</p>
-                </div>
-
-                <div class="order-view-card-body">
-
-                    <div class="logistics-grid">
-
-                        <!-- CONTACT NUMBER -->
-                        <div class="logistics-field">
-
-                            <span class="logistics-label">
-                                Customer Contact Number
-                            </span>
-
-                            <?php if ($contactNumber !== '') { ?>
-
-                                <span
-                                    class="logistics-value"
-                                    id="delivery-contact-number"
-                                ><?= htmlspecialchars($contactNumber); ?></span>
-
-                                <div class="logistics-actions">
-
-                                    <button
-                                        type="button"
-                                        class="logistics-btn"
-                                        data-copy-target="delivery-contact-number"
-                                    >
-                                        Copy Phone Number
-                                    </button>
-
-                                </div>
-
-                            <?php } else { ?>
-
-                                <span class="logistics-empty">
-                                    No contact number recorded for this customer.
-                                </span>
-
-                            <?php } ?>
-
-                        </div>
-
-
-                        <!-- DELIVERY ADDRESS -->
-                        <div class="logistics-field">
-
-                            <span class="logistics-label">
-                                Delivery Destination
-                            </span>
-
-                            <?php if ($deliveryAddress !== '') { ?>
-
-                                <span
-                                    class="logistics-value"
-                                    id="delivery-address"
-                                ><?= htmlspecialchars($deliveryAddress); ?></span>
-
-                                <div class="logistics-actions">
-
-                                    <button
-                                        type="button"
-                                        class="logistics-btn"
-                                        data-copy-target="delivery-address"
-                                    >
-                                        Copy Address
-                                    </button>
-
-                                    <a
-                                        href="<?= htmlspecialchars($mapsUrl, ENT_QUOTES, 'UTF-8'); ?>"
-                                        class="logistics-btn logistics-btn-primary"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                    >
-                                        Open in Google Maps
-                                    </a>
-
-                                </div>
-
-                            <?php } else { ?>
-
-                                <span class="logistics-empty">
-                                    No delivery address recorded for this order.
-                                </span>
-
-                            <?php } ?>
-
-                        </div>
-
-                    </div>
-
-                    <p
-                        id="logistics-copy-message"
-                        role="status"
-                        aria-live="polite"
-                        style="margin:14px 0 0;font-size:13px;color:#2E7D32;"
-                    ></p>
-
-                </div>
-
-            </section>
-
-
             <!-- 3. ORDER INFORMATION -->
             <section class="order-view-card">
 
@@ -515,6 +315,20 @@ $mapsUrl = $deliveryAddress !== ''
                                 <?= htmlspecialchars($order['email'] ?? 'Not provided'); ?>
                             </span>
                         </div>
+                        
+                        <div class="order-info-item">
+    <strong>Contact Number</strong>
+    <span>
+        <?= htmlspecialchars($order['contact_number'] ?? 'Not provided'); ?>
+    </span>
+</div>
+
+<div class="order-info-item">
+    <strong>Customer Address</strong>
+    <span>
+        <?= htmlspecialchars($order['customer_address'] ?? 'Not provided'); ?>
+    </span>
+</div>
 
                         <div class="order-info-item">
                             <strong>Order Source</strong>
@@ -786,51 +600,5 @@ $mapsUrl = $deliveryAddress !== ''
     </div>
 
 </div>
-
-<script>
-document.addEventListener('click', async function (event) {
-    const button = event.target.closest('[data-copy-target]');
-
-    if (!button) {
-        return;
-    }
-
-    const targetId = button.getAttribute('data-copy-target');
-    const target = document.getElementById(targetId);
-    const message = document.getElementById('logistics-copy-message');
-
-    if (!target) {
-        return;
-    }
-
-    const textToCopy = target.textContent.trim();
-    const originalLabel = button.textContent.trim();
-
-    try {
-        if (!navigator.clipboard || !navigator.clipboard.writeText) {
-            throw new Error('Clipboard access is unavailable.');
-        }
-
-        await navigator.clipboard.writeText(textToCopy);
-
-        button.textContent = 'Copied!';
-        if (message) {
-            message.textContent = originalLabel.includes('Phone')
-                ? 'Phone number copied.'
-                : 'Delivery address copied.';
-        }
-
-        window.setTimeout(function () {
-            button.textContent = originalLabel;
-        }, 1800);
-
-    } catch (error) {
-        if (message) {
-            message.textContent =
-                'Copy was unavailable. Please select the text and copy it manually.';
-        }
-    }
-});
-</script>
 
 <?php include 'app/views/layouts/footer.php'; ?>

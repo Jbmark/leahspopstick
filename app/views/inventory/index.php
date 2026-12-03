@@ -26,16 +26,6 @@
         gap:10px;
     ">
 
-        <a href="inventory.php?action=scan_qr"
-           class="btn"
-           style="
-               background:#166534;
-               color:#fff;
-               text-decoration:none;
-           ">
-            Scan Batch QR
-        </a>
-
         <a href="inventory.php?action=add_batch" class="btn">
             + Add Batch
         </a>
@@ -47,15 +37,83 @@
 
 <section class="content-section">
     <div style="margin-bottom:16px;">
-        <h2 style="margin:0 0 6px; font-size:20px; color:#334155;">
-            Product Stock Overview
-        </h2>
+       <h2 id="product-stock-overview" style="margin:0 0 6px; font-size:20px; color:#334155;">
+    Product Stock Overview
+</h2>
 
         <p style="margin:0; color:#64748b; font-size:14px;">
             Monitor stock levels, reorder points, and projected sales value.
             Select a product for more details.
         </p>
     </div>
+    
+    
+
+<form
+    method="GET"
+    action="inventory.php#product-stock-overview"
+    style="
+        display:flex;
+        flex-wrap:wrap;
+        align-items:end;
+        gap:14px;
+        padding:18px;
+        margin-bottom:18px;
+        background:#f8fafc;
+        border:1px solid #e2e8f0;
+        border-radius:10px;
+    "
+>
+    <input type="hidden" name="action" value="index">
+
+    <div style="flex:2; min-width:200px;">
+        <label style="display:block; margin-bottom:6px; font-size:13px; font-weight:600;">
+            Search Product
+        </label>
+
+        <input
+            type="text"
+            name="product_search"
+            placeholder="Enter product name..."
+            value="<?= htmlspecialchars($_GET['product_search'] ?? '') ?>"
+            style="width:100%; box-sizing:border-box; padding:10px; border:1px solid #cbd5e1; border-radius:6px;"
+        >
+    </div>
+
+    <div style="flex:1; min-width:170px;">
+        <label style="display:block; margin-bottom:6px; font-size:13px; font-weight:600;">
+            Stock Status
+        </label>
+
+        <select
+            name="stock_status"
+            style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; background:white;"
+        >
+            <option value="">All Stock Status</option>
+
+            <option value="in_stock"
+                <?= ($_GET['stock_status'] ?? '') === 'in_stock' ? 'selected' : '' ?>>
+                In Stock
+            </option>
+
+            <option value="low"
+                <?= ($_GET['stock_status'] ?? '') === 'low' ? 'selected' : '' ?>>
+                Low Stock
+            </option>
+        </select>
+    </div>
+
+    <div style="display:flex; gap:8px; align-items:center;">
+        <button type="submit" class="btn btn-primary">
+            Apply Filters
+        </button>
+
+        <a href="inventory.php#product-stock-overview" class="btn"
+       style="background: #757575; color: white;">
+            Reset
+        </a>
+    </div>
+</form>
 
     <div class="inventory-product-grid">
         <?php foreach ($stocks as $s): ?>
@@ -157,14 +215,98 @@
 
 
         <!-- INVENTORY BATCH LEDGER -->
-     <h2 style="font-size:20px; margin:28px 0 12px; color:#334155;">
+     <h2 id="fifo-batches-ledger" style="font-size:20px; margin:28px 0 12px; color:#334155;">
     FIFO Batches Ledger
 </h2>
 <p style="margin:-4px 0 16px; color:#64748b; font-size:14px;">
-    View received quantities, remaining stock, batch status, and QR details.
+    View received quantities, remaining stock, batch status, and batch details.
 </p>
 
+        
         <div class="card" style="padding:0; overflow:hidden;">
+            
+            
+            
+<form
+    method="GET"
+    action="inventory.php#fifo-batches-ledger"
+    style="
+        display:flex;
+        flex-wrap:wrap;
+        align-items:end;
+        gap:14px;
+        padding:18px;
+        margin-bottom:16px;
+        background:#f8fafc;
+        border:1px solid #e2e8f0;
+        border-radius:10px;
+    "
+>
+    <input type="hidden" name="action" value="index">
+
+    <div style="flex:2; min-width:200px;">
+        <label style="display:block; margin-bottom:6px; font-size:13px; font-weight:600;">
+            Search Batch
+        </label>
+        <input
+            type="text"
+            name="batch_search"
+            placeholder="Batch number or product name"
+            value="<?= htmlspecialchars($_GET['batch_search'] ?? '') ?>"
+            style="width:100%; box-sizing:border-box; padding:10px; border:1px solid #cbd5e1; border-radius:6px;"
+        >
+    </div>
+
+    <div style="flex:1; min-width:150px;">
+        <label style="display:block; margin-bottom:6px; font-size:13px; font-weight:600;">
+            Batch Status
+        </label>
+        <select
+            name="batch_status"
+            style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px; background:white;"
+        >
+            <option value="">All Status</option>
+            <option value="Available" <?= ($_GET['batch_status'] ?? '') === 'Available' ? 'selected' : '' ?>>Available</option>
+            <option value="Depleted" <?= ($_GET['batch_status'] ?? '') === 'Depleted' ? 'selected' : '' ?>>Depleted</option>
+        </select>
+    </div>
+
+    <div style="flex:1; min-width:145px;">
+        <label style="display:block; margin-bottom:6px; font-size:13px; font-weight:600;">
+            Date From
+        </label>
+        <input
+            type="date"
+            name="date_from"
+            value="<?= htmlspecialchars($_GET['date_from'] ?? '') ?>"
+            style="width:100%; box-sizing:border-box; padding:9px; border:1px solid #cbd5e1; border-radius:6px;"
+        >
+    </div>
+
+    <div style="flex:1; min-width:145px;">
+        <label style="display:block; margin-bottom:6px; font-size:13px; font-weight:600;">
+            Date To
+        </label>
+        <input
+            type="date"
+            name="date_to"
+            value="<?= htmlspecialchars($_GET['date_to'] ?? '') ?>"
+            style="width:100%; box-sizing:border-box; padding:9px; border:1px solid #cbd5e1; border-radius:6px;"
+        >
+    </div>
+
+    <div style="display:flex; gap:8px; align-items:center;">
+        <button type="submit" class="btn btn-primary">
+            Apply Filters
+        </button>
+
+        <a href="inventory.php#fifo-batches-ledger" class="btn"
+       style="background: #757575; color: white;">
+            Reset
+        </a>
+    </div>
+</form>
+
 
             <table>
 
@@ -306,7 +448,7 @@
         class="btn btn-primary"
         style="text-decoration:none; white-space:nowrap;"
     >
-        View QR
+        View Details
     </a>
 </td>
 

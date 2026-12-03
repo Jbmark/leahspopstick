@@ -44,14 +44,31 @@
                     </select>
                 </div>
 
-                <div class="form-group">
-                    <label>Unit Measurement</label>
-                    <input
-                        name="unit"
-                        required
-                        placeholder="e.g., box"
-                    >
-                </div>
+               
+<div class="form-group">
+    <label>Unit Measurement</label>
+    <input
+        name="unit"
+        required
+        placeholder="e.g., box"
+    >
+</div>
+
+<div class="form-group">
+    <label>Pieces per Box</label>
+    <input
+        type="number"
+        name="pieces_per_box"
+        min="1"
+        step="1"
+        placeholder="e.g., 1000"
+    >
+    <small style="color: #666;">
+        Enter the number of individual pieces contained in one box.
+        You can update this later.
+    </small>
+</div>
+
 
                 <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
 
@@ -82,13 +99,28 @@
                 </div>
 
                 <div class="form-group">
-                    <label>Product Image (JPG, PNG, or WEBP; max 2 MB)</label>
+                    <label>Product Image (JPG, PNG, or WEBP; max 5 MB)</label>
                     <input
                         type="file"
                         name="image"
                         accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                     >
                 </div>
+                
+                <div class="form-group">
+    <label>Additional Product Images (Optional)</label>
+    <p style="font-size:13px; color:#666;">
+        Upload additional photos to display in the product gallery.
+        JPG, PNG, or WEBP; maximum 5 MB per image.
+    </p>
+
+    <input
+        type="file"
+        name="additional_images[]"
+        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+        multiple
+    >
+</div>
 
                 <button
                     type="submit"

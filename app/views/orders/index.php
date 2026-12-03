@@ -42,6 +42,95 @@
             <?php } ?>
 
         </div>
+        
+        
+<form method="GET" action="orders.php" class="card" style="padding: 20px; margin-bottom: 20px;">
+
+    <input type="hidden" name="action" value="">
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px;">
+
+        <div>
+            <label for="search">Search Order ID / Customer</label>
+            <input
+                type="text"
+                id="search"
+                name="search"
+                placeholder="Enter Order ID or customer"
+                value="<?= htmlspecialchars($filters['search'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                style="width: 100%; padding: 10px;"
+            >
+        </div>
+
+        <div>
+            <label for="status">Order Status</label>
+            <select id="status" name="status" style="width: 100%; padding: 10px;">
+                <option value="">All Statuses</option>
+                <?php
+                $statuses = ['Pending', 'Processing', 'Completed', 'Cancelled'];
+                foreach ($statuses as $status) {
+                ?>
+                    <option value="<?= $status; ?>"
+                        <?= ($filters['status'] ?? '') === $status ? 'selected' : ''; ?>>
+                        <?= $status; ?>
+                    </option>
+                <?php } ?>
+            </select>
+        </div>
+
+        <div>
+            <label for="source">Order Source</label>
+            <select id="source" name="source" style="width: 100%; padding: 10px;">
+                <option value="">All Sources</option>
+                <?php
+                $sources = ['Website', 'Messenger', 'Viber', 'Phone', 'Email', 'Walk-in'];
+                foreach ($sources as $source) {
+                ?>
+                    <option value="<?= $source; ?>"
+                        <?= ($filters['source'] ?? '') === $source ? 'selected' : ''; ?>>
+                        <?= $source; ?>
+                    </option>
+                <?php } ?>
+            </select>
+        </div>
+
+        <div>
+            <label for="date_from">Date From</label>
+            <input
+                type="date"
+                id="date_from"
+                name="date_from"
+                value="<?= htmlspecialchars($filters['date_from'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                style="width: 100%; padding: 10px;"
+            >
+        </div>
+
+        <div>
+            <label for="date_to">Date To</label>
+            <input
+                type="date"
+                id="date_to"
+                name="date_to"
+                value="<?= htmlspecialchars($filters['date_to'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                style="width: 100%; padding: 10px;"
+            >
+        </div>
+
+    </div>
+
+    <div style="display: flex; gap: 10px; margin-top: 15px;">
+        <button type="submit" class="btn btn-primary">
+            Apply Filters
+        </button>
+
+              <a href="orders.php" class="btn btn-secondary"
+       style="background: #757575; color: white;">
+        Reset
+    </a>
+    </div>
+
+</form>
+
 
 
         <div

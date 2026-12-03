@@ -192,20 +192,22 @@ min-height: 100vh;
 
 
 .sidebar {
-width: 260px;
-min-width: 260px;
-min-height: 100vh;
-background: white;
-border-right: 1px solid lightgray;
-padding: 24px;
+    width: 260px;
+    min-width: 260px;
+    height: 100vh;
+    box-sizing: border-box;
+    background: white;
+    border-right: 1px solid lightgray;
+    padding: 24px;
 
-display: flex;
-flex-direction: column;
-align-items: stretch;
-text-align: left;
-
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    text-align: left;
+    position: sticky;
+    top: 0;
+    overflow: hidden;
 }
-
 .sidebar h2 {
 font-size: 22px;
 color: #1B5E20;
@@ -250,16 +252,6 @@ transition: all 0.2s ease;
 .sidebar a:hover {
 background: #F4F6F8;
 color: #1B5E20;
-}
-
-.sidebar a.logout-btn {
-margin-top: auto;
-color: #D32F2F;
-}
-
-.sidebar a.logout-btn:hover {
-background: #FFEBEE;
-color: #C62828;
 }
 
 /* ==========================================================================
@@ -574,6 +566,9 @@ table {
     flex-direction: column;
     gap: 4px;
     width: 100%;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .sidebar hr {
@@ -584,7 +579,18 @@ table {
 }
 
 .sidebar .sidebar-bottom-divider {
+    margin-top: 12px;
+}
+
+.sidebar a.logout-btn {
     margin-top: auto;
+    flex-shrink: 0;
+    color: #D32F2F;
+}
+
+.sidebar a.logout-btn:hover {
+    background: #FFEBEE;
+    color: #C62828;
 }
 
 .sidebar a {
@@ -606,7 +612,8 @@ table {
 }
 
 .sidebar a.logout-btn {
-    margin-top: 0;
+    margin-top: auto;
+    flex-shrink: 0;
     color: #D32F2F;
 }
 
@@ -617,6 +624,29 @@ table {
 
 .sidebar-overlay {
     display: none;
+}
+
+/* Subtle sidebar scrollbar */
+.sidebar-nav {
+    scrollbar-width: thin;
+    scrollbar-color: #E5E9F0 transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar {
+    width: 5px;
+}
+
+.sidebar-nav::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+    background: #E5E9F0;
+    border-radius: 10px;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb:hover {
+    background: #C8D0DA;
 }
 
 
@@ -1773,3 +1803,195 @@ table {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+
+
+
+/* =========================================
+   OWNER DASHBOARD - MODERN LAYOUT
+========================================= */
+
+.owner-dashboard .dashboard-section {
+    margin-bottom: 24px;
+    min-width: 0;
+}
+
+.owner-dashboard .owner-two-column {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 30px;
+}
+
+.owner-dashboard .owner-two-column > * {
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+}
+.owner-dashboard .dashboard-section h2 {
+    color: #26364B;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.owner-dashboard .dashboard-section > p {
+    color: #8491A5;
+    font-size: 13px;
+    margin-bottom: 18px;
+}
+
+.owner-dashboard .owner-data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.owner-dashboard .owner-data-table th {
+    background: #F8FAFC;
+    color: #52627A;
+    font-size: 12px;
+    padding: 14px;
+}
+
+.owner-dashboard .owner-data-table td {
+    color: #344054;
+    font-size: 13px;
+    padding: 14px;
+}
+
+.owner-dashboard .owner-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.owner-dashboard .owner-kpi-grid .card {
+    min-width: 0;
+    padding: 18px;
+    margin: 0;
+}
+
+.owner-dashboard .owner-kpi-grid .card p {
+    font-size: 25px;
+}
+
+@media screen and (max-width: 900px) {
+    .owner-dashboard .owner-two-column {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .owner-dashboard .owner-kpi-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media screen and (max-width: 600px) {
+    .owner-dashboard .owner-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .owner-dashboard .owner-data-table th,
+    .owner-dashboard .owner-data-table td {
+        padding: 10px;
+        font-size: 12px;
+    }
+}
+
+
+/* OWNER DASHBOARD SALES CHART */
+.owner-dashboard .owner-chart-card {
+    padding: 24px;
+    border-radius: 12px;
+    background: #ffffff;
+    margin-bottom: 30px;
+}
+
+.owner-dashboard .owner-chart-card h2 {
+    font-size: 13px;
+    color: #5A6A85;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 20px;
+}
+
+/* OWNER DASHBOARD SUMMARY CARDS */
+.owner-dashboard .owner-summary-grid {
+    margin-bottom: 30px;
+}
+
+.owner-dashboard .owner-summary-grid .dashboard-card {
+    text-decoration: none;
+    min-width: 0;
+}
+
+.owner-dashboard .owner-summary-grid .dashboard-card span {
+    font-size: 12px;
+}
+/* OWNER DASHBOARD - ORDERS OVERVIEW */
+
+.owner-dashboard .owner-orders-card {
+    min-width: 0;
+    width: 100%;
+    padding: 24px;
+    box-sizing: border-box;
+    border-radius: 12px;
+    background: #ffffff;
+}
+
+.owner-dashboard .owner-orders-header {
+    margin-bottom: 20px;
+}
+
+.owner-dashboard .owner-orders-header h3 {
+    font-size: 13px;
+    color: #5A6A85;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 5px;
+    overflow-wrap: break-word;
+}
+
+.owner-dashboard .owner-orders-header p {
+    font-size: 13px;
+    color: #7A869A;
+    margin: 0;
+    overflow-wrap: break-word;
+}
+
+.owner-dashboard .owner-kpi-grid.order-status-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+}
+
+.owner-dashboard .order-status-grid .card {
+    min-width: 0;
+    margin: 0;
+    padding: 18px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.owner-dashboard .order-status-grid .card h3,
+.owner-dashboard .order-status-grid .card p {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    white-space: normal;
+}
+
+.owner-dashboard .order-status-grid .card h3 {
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.owner-dashboard .order-status-grid .card p {
+    font-size: 24px;
+    line-height: 1.3;
+}
+

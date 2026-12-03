@@ -62,7 +62,6 @@ class OrderController
                         $this->orderModel->createOrder(
                             $customer_id,
                             $_POST['order_source'],
-                            $_POST['delivery_address'],
                             $_POST['remarks'],
                             $_POST['product_id'],
                             $_POST['quantity'],
@@ -272,11 +271,21 @@ case 'cancel':
             | DEFAULT
             |--------------------------------------------------------------------------
             */
-            default:
+           
+default:
+    $filters = [
+        'search'    => $_GET['search'] ?? '',
+        'status'    => $_GET['status'] ?? '',
+        'source'    => $_GET['source'] ?? '',
+        'date_from' => $_GET['date_from'] ?? '',
+        'date_to'   => $_GET['date_to'] ?? ''
+    ];
 
-                $orders = $this->orderModel->getAllOrders();
+    $orders = $this->orderModel->getAllOrders($filters);
 
-                include 'app/views/orders/index.php';
+    include 'app/views/orders/index.php';
+    break;
+
         }
     }
 }

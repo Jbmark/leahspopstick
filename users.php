@@ -251,22 +251,64 @@ if (
 
 try {
 
-    $usersList = $pdo->query("
-        SELECT
-            u.user_id,
-            u.full_name,
-            u.username,
-            u.email,
-            u.status,
-            u.role_id,
-            r.role_name
-        FROM users u
-        JOIN roles r
-            ON u.role_id = r.role_id
-        ORDER BY
-            r.role_name ASC,
-            u.full_name ASC
-    ")->fetchAll(PDO::FETCH_ASSOC);
+  
+$filters = [
+    'search' => trim($_GET['search'] ?? ''),
+    'role' => trim($_GET['role'] ?? ''),
+    'status' => trim($_GET['status'] ?? '')
+];
+
+$sql = "
+    SELECT
+        u.user_id,
+        u.full_name,
+        u.username,
+        u.email,
+        u.status,
+        u.role_id,
+        r.role_name
+    FROM users u
+    JOIN roles r
+        ON u.role_id = r.role_id
+    WHERE 1 = 1
+";
+
+$params = [];
+
+if ($filters['search'] !== '') {
+    $sql .= "
+        AND (
+            u.full_name LIKE ?
+            OR u.username LIKE ?
+        )
+    ";
+
+    $search = '%' . $filters['search'] . '%';
+    $params[] = $search;
+    $params[] = $search;
+}
+
+if ($filters['role'] !== '') {
+    $sql .= " AND r.role_name = ?";
+    $params[] = $filters['role'];
+}
+
+if (in_array($filters['status'], ['Active', 'Inactive'], true)) {
+    $sql .= " AND u.status = ?";
+    $params[] = $filters['status'];
+}
+
+$sql .= "
+    ORDER BY
+        r.role_name ASC,
+        u.full_name ASC
+";
+
+$stmt = $pdo->prepare($sql);
+$stmt->execute($params);
+
+$usersList = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
 
 
     // Get available roles
@@ -648,6 +690,93 @@ include 'app/views/layouts/header.php';
                 >
                     System Users
                 </h3>
+                
+                
+<form method="GET" action="users.php" style="margin-bottom: 20px;">
+
+    <div style="
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+    ">
+
+        <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px;">
+                Search User
+            </label>
+
+            <input
+                type="text"
+                name="search"
+                placeholder="Name or username"
+                value="<?= htmlspecialchars($filters['search'], ENT_QUOTES, 'UTF-8') ?>"
+                style="width: 100%; padding: 9px; border: 1px solid #CBD5E1; border-radius: 6px;"
+            >
+        </div>
+
+        <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px;">
+                Assigned Role
+            </label>
+
+            <select
+                name="role"
+                style="width: 100%; padding: 9px; border: 1px solid #CBD5E1; border-radius: 6px;"
+            >
+                <option value="">All Roles</option>
+
+                <?php foreach ($rolesDropdown as $rl): ?>
+                    <option
+                        value="<?= htmlspecialchars($rl['role_name'], ENT_QUOTES, 'UTF-8') ?>"
+                        <?= $filters['role'] === $rl['role_name'] ? 'selected' : '' ?>
+                    >
+                        <?= htmlspecialchars($rl['role_name']) ?>
+                    </option>
+                <?php endforeach; ?>
+
+            </select>
+        </div>
+
+        <div>
+            <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px;">
+                Account Status
+            </label>
+
+            <select
+                name="status"
+                style="width: 100%; padding: 9px; border: 1px solid #CBD5E1; border-radius: 6px;"
+            >
+                <option value="">All Statuses</option>
+
+                <option value="Active" <?= $filters['status'] === 'Active' ? 'selected' : '' ?>>
+                    Active
+                </option>
+
+                <option value="Inactive" <?= $filters['status'] === 'Inactive' ? 'selected' : '' ?>>
+                    Inactive
+                </option>
+            </select>
+        </div>
+
+    </div>
+
+    <div style="display: flex; gap: 10px; margin-top: 12px;">
+
+        <button
+            type="submit"
+            class="btn btn-primary"
+        >
+            Apply Filters
+        </button>
+
+        <a href="users.php" class="btn btn-secondary">
+            Reset
+        </a>
+
+    </div>
+
+</form>
+
 
 
                 <div style="overflow-x: auto;">

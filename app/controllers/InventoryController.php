@@ -44,6 +44,22 @@ case 'add_batch':
 
             $rawQuantity = $_POST['quantity'] ?? '';
             $date_received = trim($_POST['date_received'] ?? '');
+            
+            $manufacturing_date = trim($_POST['manufacturing_date'] ?? '');
+
+if ($manufacturing_date !== '') {
+    $manufacturingDate = DateTime::createFromFormat(
+        '!Y-m-d',
+        $manufacturing_date
+    );
+
+    if (
+        !$manufacturingDate ||
+        $manufacturingDate->format('Y-m-d') !== $manufacturing_date
+    ) {
+        throw new Exception("Please enter a valid manufacturing date.");
+    }
+}
 
             if (!$product_id || $product_id <= 0) {
                 throw new Exception("Please select a product.");
@@ -167,7 +183,8 @@ $batch_number = $prefix .
                 $product_id,
                 $batch_number,
                 $quantity,
-                $date_received
+                $date_received,
+                $manufacturing_date
             );
 
             $batch_id = (int)$this->pdo->lastInsertId();
@@ -255,6 +272,7 @@ case 'view_batch':
             ib.quantity_received,
             ib.quantity_remaining,
             ib.date_received,
+            ib.manufacturing_date,
             ib.status,
             p.product_name,
             p.unit

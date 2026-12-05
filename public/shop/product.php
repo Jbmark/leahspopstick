@@ -236,66 +236,111 @@ function updateProductImage() {
 }
 </script>
 
-        <!-- Product Information -->
-        <div class="product-details-info">
+       
+<!-- Product Information -->
+<div class="product-details-info">
 
-            <span class="product-category">
-                <?= htmlspecialchars($item['category']); ?>
-            </span>
+    <span class="product-category">
+        <?= htmlspecialchars($item['category'], ENT_QUOTES, 'UTF-8'); ?>
+    </span>
 
-            <h1>
-                <?= htmlspecialchars($item['product_name']); ?>
-            </h1>
+    <h1>
+        <?= htmlspecialchars($item['product_name'], ENT_QUOTES, 'UTF-8'); ?>
+    </h1>
 
-            <p>
-                <?= nl2br(htmlspecialchars(
-                    $item['description'] ?: 'Quality wooden product for food and business use.',
-                    ENT_QUOTES,
-                    'UTF-8'
-                )); ?>
-            </p>
+    <p>
+        <?= nl2br(htmlspecialchars(
+            $item['description'] ?: 'Quality wooden product for food and business use.',
+            ENT_QUOTES,
+            'UTF-8'
+        )); ?>
+    </p>
 
+    <!-- Pricing Information -->
+    <div class="product-pricing">
+
+        <div>
+            <small>Retail Price per Box</small>
             <h2>
                 ₱<?= number_format((float) $item['selling_price'], 2); ?>
             </h2>
-
-            <p>
-                Unit: <?= htmlspecialchars($item['unit']); ?>
-            </p>
-            
-            
-<?php if (!empty($item['pieces_per_box'])) { ?>
-    <p>
-        Pieces per Box:
-        <?= number_format((int) $item['pieces_per_box']); ?> pieces
-    </p>
-<?php } ?>
-
-
-            <p>
-                Available Stock:
-                <?= number_format($stock, 0); ?>
-                <?= htmlspecialchars($item['unit']); ?>
-            </p>
-
-            <?php if ($isOutOfStock) { ?>
-
-                <button type="button" class="btn-card" disabled>
-                    Out of Stock
-                </button>
-
-            <?php } else { ?>
-
-                <a
-                    href="order.php?product_id=<?= (int) $productId; ?>"
-                    class="btn-card"
-                >
-                    Order This Product
-                </a>
-
-            <?php } ?>
-
         </div>
+
+        <?php if ($item['bulk_price'] !== null && $item['bulk_price'] !== '') { ?>
+            <div>
+                <small>Bulk Price per Box</small>
+                <h2>
+                    ₱<?= number_format((float) $item['bulk_price'], 2); ?>
+                </h2>
+            </div>
+        <?php } ?>
+
+    </div>
+
+    <!-- Packaging Information -->
+    <div class="product-specifications">
+
+        <h3>Packaging Information</h3>
+
+        <p>
+            Unit:
+            <strong><?= htmlspecialchars($item['unit'], ENT_QUOTES, 'UTF-8'); ?></strong>
+        </p>
+
+        <?php if (!empty($item['pieces_per_pack'])) { ?>
+            <p>
+                Pieces per Pack:
+                <strong><?= number_format((int) $item['pieces_per_pack']); ?> pieces</strong>
+            </p>
+        <?php } ?>
+
+        <?php if (!empty($item['packs_per_box'])) { ?>
+            <p>
+                Packs per Box:
+                <strong><?= number_format((int) $item['packs_per_box']); ?> packs</strong>
+            </p>
+        <?php } ?>
+
+        <?php if (!empty($item['pieces_per_box'])) { ?>
+            <p>
+                Total Pieces per Box:
+                <strong><?= number_format((int) $item['pieces_per_box']); ?> pieces</strong>
+            </p>
+        <?php } ?>
+
+    </div>
+
+    <!-- Stock Availability -->
+    <div class="product-stock-info">
+        <p>
+            Available Stock:
+            <strong>
+                <?= number_format($stock, 0); ?>
+                <?= htmlspecialchars($item['unit'], ENT_QUOTES, 'UTF-8'); ?>
+            </strong>
+        </p>
+    </div>
+
+    <!-- Order Button -->
+    <?php if ($isOutOfStock) { ?>
+
+        <button type="button" class="btn-card" disabled>
+            Out of Stock
+        </button>
+
+    <?php } else { ?>
+
+        <a
+            href="order.php?product_id=<?= (int) $productId; ?>"
+            class="btn-card"
+        >
+            Order This Product
+        </a>
+
+    <?php } ?>
+
+</div>
+
 
     </div>
 

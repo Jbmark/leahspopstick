@@ -55,26 +55,57 @@ public function getAll($filters = [])
 
 //////////////////////////////////////////////
     
+
 public function create($data)
 {
+    $piecesPerPack = (
+        isset($data['pieces_per_pack']) &&
+        $data['pieces_per_pack'] !== ''
+    ) ? (int) $data['pieces_per_pack'] : null;
+
+    $packsPerBox = (
+        isset($data['packs_per_box']) &&
+        $data['packs_per_box'] !== ''
+    ) ? (int) $data['packs_per_box'] : null;
+
+    // Calculate total pieces per box automatically.
     $piecesPerBox = (
-        isset($data['pieces_per_box']) &&
-        $data['pieces_per_box'] !== ''
-    ) ? (int) $data['pieces_per_box'] : null;
+        $piecesPerPack !== null &&
+        $packsPerBox !== null
+    ) ? $piecesPerPack * $packsPerBox : null;
+
+    $bulkPrice = (
+        isset($data['bulk_price']) &&
+        $data['bulk_price'] !== ''
+    ) ? $data['bulk_price'] : null;
 
     $stmt = $this->pdo->prepare("
         INSERT INTO products
-            (product_name, description, unit, pieces_per_box,
-             selling_price, reorder_level, category, image)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            (
+                product_name,
+                description,
+                unit,
+                pieces_per_pack,
+                packs_per_box,
+                pieces_per_box,
+                selling_price,
+                bulk_price,
+                reorder_level,
+                category,
+                image
+            )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ");
 
     return $stmt->execute([
         $data['product_name'],
         $data['description'] ?? '',
         $data['unit'],
+        $piecesPerPack,
+        $packsPerBox,
         $piecesPerBox,
         $data['selling_price'],
+        $bulkPrice,
         $data['reorder_level'],
         $data['category'] ?? 'Uncategorized',
         $data['image'] ?? null
@@ -146,20 +177,40 @@ public function deleteAdditionalImage($imageId, $productId)
 }
 
     
+
 public function update($id, $data)
 {
+    $piecesPerPack = (
+        isset($data['pieces_per_pack']) &&
+        $data['pieces_per_pack'] !== ''
+    ) ? (int) $data['pieces_per_pack'] : null;
+
+    $packsPerBox = (
+        isset($data['packs_per_box']) &&
+        $data['packs_per_box'] !== ''
+    ) ? (int) $data['packs_per_box'] : null;
+
+    // Calculate total pieces per box automatically.
     $piecesPerBox = (
-        isset($data['pieces_per_box']) &&
-        $data['pieces_per_box'] !== ''
-    ) ? (int) $data['pieces_per_box'] : null;
+        $piecesPerPack !== null &&
+        $packsPerBox !== null
+    ) ? $piecesPerPack * $packsPerBox : null;
+
+    $bulkPrice = (
+        isset($data['bulk_price']) &&
+        $data['bulk_price'] !== ''
+    ) ? $data['bulk_price'] : null;
 
     $stmt = $this->pdo->prepare("
         UPDATE products
         SET product_name = ?,
             description = ?,
             unit = ?,
+            pieces_per_pack = ?,
+            packs_per_box = ?,
             pieces_per_box = ?,
             selling_price = ?,
+            bulk_price = ?,
             reorder_level = ?,
             category = ?,
             image = ?
@@ -170,8 +221,11 @@ public function update($id, $data)
         $data['product_name'],
         $data['description'] ?? '',
         $data['unit'],
+        $piecesPerPack,
+        $packsPerBox,
         $piecesPerBox,
         $data['selling_price'],
+        $bulkPrice,
         $data['reorder_level'],
         $data['category'] ?? 'Uncategorized',
         $data['image'] ?? null,

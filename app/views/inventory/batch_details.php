@@ -50,6 +50,12 @@ include 'app/views/layouts/header.php';
 
             <p><strong>Date Received:</strong>
                 <?= batchEscape($batch['date_received']) ?></p>
+            
+            <p><strong>Manufacturing Date:</strong>
+    <?= !empty($batch['manufacturing_date'])
+        ? batchEscape($batch['manufacturing_date'])
+        : 'Not recorded' ?>
+</p>
 
             <p><strong>Status:</strong>
                 <?= batchEscape($batch['status']) ?></p>

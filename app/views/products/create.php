@@ -54,49 +54,75 @@
     >
 </div>
 
+
 <div class="form-group">
-    <label>Pieces per Box</label>
+    <label>Pieces per Pack</label>
     <input
         type="number"
-        name="pieces_per_box"
+        name="pieces_per_pack"
         min="1"
         step="1"
-        placeholder="e.g., 1000"
+        placeholder="e.g., 100"
     >
     <small style="color: #666;">
-        Enter the number of individual pieces contained in one box.
-        You can update this later.
+        Number of individual pieces contained in one pack.
+    </small>
+</div>
+
+<div class="form-group">
+    <label>Packs per Box</label>
+    <input
+        type="number"
+        name="packs_per_box"
+        min="1"
+        step="1"
+        placeholder="e.g., 100"
+    >
+    <small style="color: #666;">
+        Number of packs contained in one box.
     </small>
 </div>
 
 
-                <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
 
-                    <div class="form-group">
-                        <label>Selling Price (₱)</label>
-                        <input
-                            name="selling_price"
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            required
-                            placeholder="0.00"
-                        >
-                    </div>
+<div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
 
-                    <div class="form-group">
-                        <label>Reorder Level</label>
-                        <input
-                            name="reorder_level"
-                            type="number"
-                            min="0"
-                            step="1"
-                            required
-                            placeholder="10"
-                        >
-                    </div>
+    <div class="form-group">
+        <label>Retail Price per Box (₱)</label>
+        <input
+            name="selling_price"
+            type="number"
+            min="0"
+            step="0.01"
+            required
+            placeholder="0.00"
+        >
+    </div>
 
-                </div>
+    <div class="form-group">
+        <label>Bulk Price per Box (₱)</label>
+        <input
+            name="bulk_price"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="0.00"
+        >
+    </div>
+
+    <div class="form-group">
+        <label>Reorder Level</label>
+        <input
+            name="reorder_level"
+            type="number"
+            min="0"
+            step="1"
+            required
+            placeholder="10"
+        >
+    </div>
+
+</div>
 
                 <div class="form-group">
                     <label>Product Image (JPG, PNG, or WEBP; max 5 MB)</label>

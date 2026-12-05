@@ -3,11 +3,13 @@
 require_once __DIR__ . '/../models/OrderModel.php';
 require_once __DIR__ . '/InventoryController.php';
 require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../services/EmailService.php';
 
 class OrderController
 {
     private $orderModel;
     private $inventoryController;
+    private $emailService;
     private $pdo;
 
     public function __construct()
@@ -17,6 +19,7 @@ class OrderController
         $this->pdo = $pdo;
         $this->orderModel = new OrderModel();
         $this->inventoryController = new InventoryController();
+        $this->emailService = new EmailService();
     }
 
     private function checkPermission($allowedRoles)
@@ -143,10 +146,23 @@ class OrderController
                     exit;
                 }
 
-                $this->orderModel->updateStatus($id, 'Processing');
+              $this->orderModel->updateStatus($id, 'Processing');
 
-                $_SESSION['success'] =
-                    "Order has been moved to Processing.";
+// Send customer email notification
+$updatedOrder = $this->orderModel->getOrderById($id);
+
+$emailSent = $this->emailService->sendStatusUpdate(
+    $updatedOrder,
+    'Processing'
+);
+
+$_SESSION['success'] =
+    "Order has been moved to Processing.";
+
+if (!$emailSent) {
+    $_SESSION['success'] .=
+        " However, the email notification could not be sent.";
+}
 
                 header("Location: orders.php?action=view&id=" . $id);
                 exit;
@@ -207,10 +223,23 @@ class OrderController
                      * automatically rolls back its transaction.
                      */
                     $this->inventoryController->consumeFIFO($id);
+                    
+                    // Send customer email notification after FIFO transaction commits
+$updatedOrder = $this->orderModel->getOrderById($id);
+
+$emailSent = $this->emailService->sendStatusUpdate(
+    $updatedOrder,
+    'Completed'
+);
 
 
                     $_SESSION['success'] =
                         "Order completed successfully and inventory has been deducted using FIFO.";
+                    
+                    if (!$emailSent) {
+    $_SESSION['success'] .=
+        " However, the email notification could not be sent.";
+}
 
                 } catch (Exception $e) {
 
@@ -245,18 +274,31 @@ case 'cancel':
         $originalStatus =
             $this->inventoryController
                 ->cancelOrderAndRestoreInventory($id);
+        
+        // Send customer email notification after cancellation transaction commits
+$updatedOrder = $this->orderModel->getOrderById($id);
 
-        if ($originalStatus === 'Completed') {
+$emailSent = $this->emailService->sendStatusUpdate(
+    $updatedOrder,
+    'Cancelled'
+);
 
-            $_SESSION['success'] =
-                "Order cancelled successfully. "
-                . "FIFO inventory has been restored.";
+       if ($originalStatus === 'Completed') {
 
-        } else {
+    $_SESSION['success'] =
+        "Order cancelled successfully. "
+        . "FIFO inventory has been restored.";
 
-            $_SESSION['success'] =
-                "Order cancelled successfully.";
-        }
+} else {
+
+    $_SESSION['success'] =
+        "Order cancelled successfully.";
+}
+
+if (!$emailSent) {
+    $_SESSION['success'] .=
+        " However, the email notification could not be sent.";
+}
 
     } catch (Exception $e) {
 

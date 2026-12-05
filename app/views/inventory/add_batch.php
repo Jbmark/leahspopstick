@@ -95,6 +95,23 @@
                     <input type="number" name="quantity" min="1" step="1" required placeholder="Enter quantity">
 
                 </div>
+                
+                <div class="form-group">
+
+    <label>Manufacturing Date (Optional)</label>
+
+    <input
+        type="date"
+        name="manufacturing_date"
+    >
+
+    <small style="color:#64748B;">
+        Date when the finished products were manufactured.
+        Leave blank if unknown.
+    </small>
+
+</div>
+                
 
                 <div class="form-group">
 

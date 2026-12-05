@@ -77,12 +77,14 @@ public function getAllBatches($filters = [])
     /**
      * Add a new inventory batch.
      */
-    public function addBatch(
-        $product_id,
-        $batch_number,
-        $qty,
-        $date_received
-    ) {
+  public function addBatch(
+    $product_id,
+    $batch_number,
+    $qty,
+    $date_received,
+    $manufacturing_date = null
+)
+  {
         $qty = (float)$qty;
 
         if ($qty <= 0) {
@@ -91,28 +93,30 @@ public function getAllBatches($filters = [])
             );
         }
 
-        $sql = "
-            INSERT INTO inventory_batches
-            (
-                product_id,
-                batch_number,
-                quantity_received,
-                quantity_remaining,
-                date_received,
-                status
-            )
-            VALUES (?, ?, ?, ?, ?, 'Available')
-        ";
+       $sql = "
+    INSERT INTO inventory_batches
+    (
+        product_id,
+        batch_number,
+        quantity_received,
+        quantity_remaining,
+        date_received,
+        manufacturing_date,
+        status
+    )
+    VALUES (?, ?, ?, ?, ?, ?, 'Available')
+";
 
         $stmt = $this->pdo->prepare($sql);
 
-        return $stmt->execute([
-            $product_id,
-            $batch_number,
-            $qty,
-            $qty,
-            $date_received
-        ]);
+       return $stmt->execute([
+    $product_id,
+    $batch_number,
+    $qty,
+    $qty,
+    $date_received,
+    $manufacturing_date
+]);
     }
 
     /**
